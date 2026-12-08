@@ -61,7 +61,7 @@ try {
   await page.goto(base);
   await page.locator('.conv-choice').last().waitFor({ state: 'attached' });
   const ids = await page.locator('.conv-choice').evaluateAll(nodes => nodes.map(node => node.dataset.choice));
-  check(ids.length === 28, '도구 수', ids.length);
+  check(ids.length === 30, '도구 수', ids.length);
   // 갈래는 처음에 접혀 있다. 모두 펼친 뒤 Tab 으로 도구마다 닿는지 본다.
   for (const groupToggle of await page.locator('.conv-group__toggle').all()) {
     if (await groupToggle.getAttribute('aria-expanded') === 'false') await groupToggle.click();

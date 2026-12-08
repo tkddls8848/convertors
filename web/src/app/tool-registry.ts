@@ -27,6 +27,7 @@ export const GROUPS: Group[] = [
   {
     title: 'Word',
     choices: [
+      { id: 'doc-editor', title: '워드처럼 편집', summary: '종이 모양 화면에서 글·표·그림을 쓰고 꾸며 .docx·PDF 로', build: () => import('../features/documents/doc-editor-panel').then(m => m.docEditorTool()) },
       { id: 'docx-edit', title: 'Word 편집', summary: '.docx 계약서·공문의 글자를 고치고 표 빈 칸을 채운다, 양식은 그대로', build: () => import('../features/documents/docx-edit-panel').then(m => m.docxEditTool()) },
       { id: 'docx-replace', title: 'Word 찾아 바꾸기', summary: '여러 .docx 에서 회사명·연도 같은 말을 한 번에 바꾼다', build: () => import('../features/documents/docx-replace-panel').then(m => m.docxReplaceTool()) },
     ],
@@ -34,6 +35,7 @@ export const GROUPS: Group[] = [
   {
     title: '엑셀·표',
     choices: [
+      { id: 'sheet-editor', title: '엑셀처럼 편집', summary: '엑셀과 비슷한 화면에서 표를 만들고 수식·서식·병합까지 고쳐 .xlsx 로', build: () => import('../features/spreadsheets/sheet-editor-panel').then(m => m.sheetEditorTool()) },
       { id: 'sheet-edit', title: '엑셀 편집', summary: '.xls·.xlsx 견적서의 칸을 고치면 합계까지 다시 계산, 양식은 그대로', build: () => import('../features/spreadsheets/sheet-edit-panel').then(m => m.sheetEditTool()) },
       { id: 'spreadsheet', title: '스프레드시트 변환', summary: 'Excel·ODS·CSV·JSON 등, 여러 시트도 한 번에', build: () => import('../features/documents/format-panel').then(m => m.spreadsheetTool()) },
       { id: 'sheet-merge', title: '표 합치기·나누기', summary: 'CSV·엑셀 여러 개를 하나로, 하나를 여럿으로', build: () => import('../features/spreadsheets/sheet-tools-panel').then(m => m.sheetMergeTool()) },

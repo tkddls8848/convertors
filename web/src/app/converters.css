@@ -895,3 +895,80 @@
 @media (max-width: 56rem) {
   .conv-start__group { display: none; }
 }
+
+/* --- 엑셀처럼 편집 -----------------------------------------------------------
+   편집기(FortuneSheet)는 제 틀의 크기를 그대로 쓴다. 높이를 정해 줘야 그린다.
+   크게 보기는 창 전체를 덮는다. 편집기는 밝은 바탕이라 틀만 밝게 둔다. */
+.sheet-editor-host { position: relative; margin-top: 0.75rem; }
+.sheet-editor-canvas { height: min(72vh, 46rem); min-height: 24rem; overflow: hidden; background: #fff; color: #222; border: 1px solid var(--line); border-radius: 8px; }
+.sheet-editor-host.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 2.5rem 0 0; background: var(--bg); }
+.sheet-editor-host.is-full .sheet-editor-canvas { height: 100%; border-radius: 0; }
+.conv-kit .sheet-editor-close { position: absolute; top: 0.35rem; right: 0.75rem; padding: 0.3rem 0.8rem; }
+.sheet-editor-locked, .sheet-editor-locked body { overflow: hidden; }
+/* 편집기 안의 단추·입력칸은 편집기 모양 그대로 둔다 — 이 사이트의 단추 꼴을 덮어쓰지 않는다. */
+.conv-kit .sheet-editor-canvas button { padding: revert; border: revert; border-radius: revert; background: revert; color: revert; font: revert; }
+
+/* --- 워드처럼 편집 -----------------------------------------------------------
+   어두운 화면 위에 흰 A4 종이를 놓는다. 도구 막대는 스크롤해도 위에 붙어 있다. */
+.doc-editor-frame { margin-top: 0.75rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.doc-editor-toolbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem;
+  padding: 0.5rem; background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.doc-editor-buttons { display: contents; }
+.doc-editor-sep { width: 1px; height: 1.5rem; margin: 0 0.2rem; background: var(--line); }
+.conv-kit .doc-editor-toolbar button.doc-tool { min-width: 2.1rem; padding: 0.3rem 0.5rem; font-size: 0.88rem; line-height: 1.2; }
+.conv-kit .doc-editor-toolbar button.doc-tool[aria-pressed='true'] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.doc-tool--bold { font-weight: 800 !important; }
+.doc-tool--italic { font-style: italic; }
+.doc-tool--underline { text-decoration: underline; }
+.doc-tool--strike { text-decoration: line-through; }
+.doc-editor-toolbar select { padding: 0.3rem 0.4rem; font: inherit; font-size: 0.88rem; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.doc-color { position: relative; display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.15rem 0.35rem; font-weight: 700; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.doc-color input[type='color'] { width: 1.4rem; height: 1.4rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.doc-color--bg span { padding: 0 0.15rem; color: #222; background: #fff59d; border-radius: 3px; }
+.doc-editor-image { position: relative; display: inline-flex; align-items: center; padding: 0.3rem 0.6rem; font-size: 0.88rem; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.doc-editor-image input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.doc-editor-image:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.doc-editor-paper { max-height: 78vh; overflow: auto; padding: 1.5rem 1rem; background: #2a2f3a; }
+.doc-editor-page {
+  box-sizing: border-box;
+  width: min(210mm, 100%);
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 25.4mm 25.4mm;
+  color: #111;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  font: 10.5pt/1.6 "Malgun Gothic", "맑은 고딕", sans-serif;
+}
+@media (max-width: 40rem) { .doc-editor-page { padding: 12mm 8mm; min-height: 60vh; } .doc-editor-paper { padding: 0.5rem; } }
+.doc-editor-page .ProseMirror { min-height: 200mm; outline: none; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.doc-editor-page .ProseMirror p { margin: 0 0 0.35em; }
+.doc-editor-page .ProseMirror h1 { margin: 0.6em 0 0.4em; font-size: 20pt; }
+.doc-editor-page .ProseMirror h2 { margin: 0.6em 0 0.35em; font-size: 16pt; }
+.doc-editor-page .ProseMirror h3 { margin: 0.5em 0 0.3em; font-size: 13pt; }
+.doc-editor-page .ProseMirror ul, .doc-editor-page .ProseMirror ol { padding-left: 1.6em; margin: 0 0 0.35em; }
+.doc-editor-page .ProseMirror a { color: #1a56c4; }
+.doc-editor-page .ProseMirror hr { border: 0; border-top: 1px solid #999; margin: 0.8em 0; }
+.doc-editor-page .ProseMirror img { max-width: 100%; height: auto; }
+.doc-editor-page .ProseMirror img.ProseMirror-selectednode { outline: 3px solid #7aa2f7; }
+.doc-editor-page .ProseMirror table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0.5em 0; overflow: hidden; }
+.doc-editor-page .ProseMirror td, .doc-editor-page .ProseMirror th { position: relative; min-width: 2em; padding: 0.25em 0.45em; vertical-align: top; border: 1px solid #555; }
+.doc-editor-page .ProseMirror th { background: #f2f2f2; font-weight: 700; text-align: left; }
+.doc-editor-page .ProseMirror td > p, .doc-editor-page .ProseMirror th > p { margin: 0; }
+.doc-editor-page .ProseMirror .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(122, 162, 247, 0.25); pointer-events: none; }
+.doc-editor-page .ProseMirror .column-resize-handle { position: absolute; top: 0; right: -2px; bottom: -2px; width: 4px; background: #7aa2f7; pointer-events: none; }
+.doc-editor-page .ProseMirror.resize-cursor { cursor: col-resize; }
+.doc-editor-page .ProseMirror .tableWrapper { overflow-x: auto; }
+
+/* 인쇄·PDF: 종이 안의 글만 찍는다. */
+@media print {
+  html.doc-printing body * { visibility: hidden !important; }
+  html.doc-printing .doc-editor-page, html.doc-printing .doc-editor-page * { visibility: visible !important; }
+  html.doc-printing .doc-editor-page { position: absolute; left: 0; top: 0; width: 100%; min-height: 0; padding: 0; box-shadow: none; }
+  html.doc-printing .doc-editor-paper { max-height: none; overflow: visible; background: none; }
+  @page { size: A4; margin: 20mm; }
+}

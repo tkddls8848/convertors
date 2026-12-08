@@ -23,6 +23,8 @@
  *   3. web/public/fonts/*.LICENSE.txt — 심는 한글 글꼴 (SIL OFL 1.1).
  *   4. web/src/assets/python-hwpx.{LICENSE,NOTICE} — HWPX 쓰는 쪽의 배치 값이
  *      python-hwpx(Apache-2.0) 말뭉치에서 왔다.
+ *   5. npm 배포본에 전문이 없는 패키지는 상류 저장소의 **같은 판 태그**에서 받아 둔
+ *      원문(`상류전문` 표)을 싣는다. 받아 둔 곳과 태그를 표에 적는다.
  *
  * **못 찾으면 죽는다.** 고지가 빠진 채 배포되는 것이 이 스크립트가 막으려는
  * 사고다. 조용히 넘어가면 아무도 모르고, 아무도 모르는 채로 상용 배포가 나간다.
@@ -46,6 +48,28 @@ import { join, relative, sep } from 'node:path';
 
 const web = fileURLToPath(new URL('../', import.meta.url));
 const repo = fileURLToPath(new URL('../../', import.meta.url));
+
+/**
+ * npm 배포본에 LICENSE 를 담지 않는 패키지의 상류 원문. 판이 바뀌면 그 판의 태그에서 다시
+ * 받아 판번호를 고친다 — 판이 다르면 쓰지 않고 위의 "흔적을 못 찾았다"로 멈춘다.
+ */
+const 상류전문 = {
+  '@fortune-sheet/core': {
+    version: '1.0.4',
+    file: join(web, 'src', 'assets', 'fortune-sheet.LICENSE'),
+    source: 'https://github.com/ruilisi/fortune-sheet/blob/v1.0.4/LICENSE',
+  },
+  '@fortune-sheet/react': {
+    version: '1.0.4',
+    file: join(web, 'src', 'assets', 'fortune-sheet.LICENSE'),
+    source: 'https://github.com/ruilisi/fortune-sheet/blob/v1.0.4/LICENSE',
+  },
+  saxes: {
+    version: '6.0.0',
+    file: join(web, 'src', 'assets', 'saxes.LICENSE'),
+    source: 'https://github.com/lddubeau/saxes/blob/v6.0.0/LICENSE',
+  },
+};
 const modules = join(web, 'node_modules');
 const outDir = join(web, 'public', 'licenses');
 
@@ -292,8 +316,20 @@ if (!직접.length) 죽는다('web/package.json 에 dependencies 가 없다. 읽
  */
 const 패키지 = new Map();
 
+/**
+ * 런타임 의존성이지만 **브라우저 번들에는 실리지 않는** 갈래. 그 아래 의존성까지 담지 않는다.
+ * 말로만 두지 않는다 — 빌드 결과(dist)가 있으면 그 이름이 정말 없는지 아래에서 확인하고,
+ * 있으면 멈춘다.
+ */
+const 브라우저에없다 = {
+  // exceljs 는 package.json 의 browser 로 미리 묶은 dist/exceljs.min.js 를 낸다. unzipper 는
+  // Node 에서 파일을 풀 때만 쓰는 길이라 그 묶음에도, 이 저장소의 빌드 결과에도 없다.
+  unzipper: 'exceljs 의 Node 전용 파일 풀기 경로. 브라우저판(dist/exceljs.min.js)에 없다',
+};
+
 function 넓힌다(name, 끌고온이) {
   if (패키지.has(name)) return;
+  if (name in 브라우저에없다) return;
   const dir = join(modules, ...name.split('/'));
   if (!existsSync(join(dir, 'package.json'))) {
     죽는다(`${name} 이 node_modules 에 없다 (${dir}). 의존성을 설치한 뒤 다시 돌려라.`);
@@ -304,6 +340,18 @@ function 넓힌다(name, 끌고온이) {
 }
 
 for (const name of 직접) 넓힌다(name, null);
+
+{
+  const 빌드 = join(web, 'dist', 'assets');
+  if (existsSync(빌드)) {
+    for (const 파일 of readdirSync(빌드).filter(n => n.endsWith('.js'))) {
+      const 본문 = 읽는다(join(빌드, 파일));
+      for (const 이름 of Object.keys(브라우저에없다)) {
+        if (본문.includes(이름)) 죽는다(`${이름} 이 빌드 결과 ${파일} 에 들어 있다. 고지에서 빼 둔 까닭(${브라우저에없다[이름]})이 더는 맞지 않는다.`);
+      }
+    }
+  }
+}
 
 // --- 구성요소를 모은다 --------------------------------------------------------
 
@@ -332,7 +380,9 @@ for (const name of [...패키지.keys()].sort()) {
   const 고지들 = 훑는다(dir, n => 고지_이름.test(n) && !빠진다(n));
   const 루트 = p => !relative(dir, p).includes(sep);
 
-  const 전문경로 = 라이선스들.find(루트) ?? null;
+  // 배포본에 전문이 없으면, 상류 저장소의 같은 판에서 받아 둔 원문을 쓴다.
+  const 받아둔것 = 상류전문[name]?.version === 글자(meta.version) ? 상류전문[name] : null;
+  const 전문경로 = 라이선스들.find(루트) ?? 받아둔것?.file ?? null;
   const 전문 = 전문경로 ? 읽는다(전문경로) : null;
 
   const entry = {
@@ -355,7 +405,9 @@ for (const name of [...패키지.keys()].sort()) {
 
   if (전문) {
     본문 = 전문;
-    textSource = `node_modules/${name}/${relative(dir, 전문경로).split(sep).join('/')}`;
+    textSource = 받아둔것 && 전문경로 === 받아둔것.file
+      ? 받아둔것.source
+      : `node_modules/${name}/${relative(dir, 전문경로).split(sep).join('/')}`;
   } else {
     // Apache-2.0 은 4조가 사본 동봉을 의무로 건다. 대체 경로를 두지 않는다.
     if (아파치(선언)) {
