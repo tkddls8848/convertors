@@ -37,7 +37,8 @@ export function mountConverters(root: HTMLElement): void {
   stage.id = 'conv-stage';
   stage.setAttribute('role', 'region');
   stage.setAttribute('aria-label', '고른 도구');
-  stage.append(placeholder());
+  // 아직 아무것도 고르지 않았을 때는 모든 도구를 설명과 함께 펼쳐 둔다 — 한 번 눌러 바로 연다.
+  stage.append(start(choice => void select(choice)));
 
   // 만든 도구는 버리지 않고 들고 있는다. 떼었다 붙여도 안에 든 것이 남는다.
   const built = new Map<string, HTMLElement>();
@@ -72,8 +73,34 @@ export function mountConverters(root: HTMLElement): void {
   toggle.addEventListener('click', () => collapse(chooser.hasAttribute('data-collapsed') === false));
   chooser.append(chooserTitle, toggle, groups);
 
+  // 도구 찾기 — 이름·설명·갈래에서 찾는다. Enter 는 맨 위의 것을 연다.
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.className = 'conv-search';
+  search.id = 'conv-search';
+  search.placeholder = '도구 찾기 (예: 엑셀, pdf)';
+  search.setAttribute('aria-label', '도구 찾기');
+  search.autocomplete = 'off';
+  const none = document.createElement('p');
+  none.className = 'conv-search__none';
+  none.setAttribute('role', 'status');
+  none.hidden = true;
+  // 최근에 쓴 도구 — 다시 올 때 갈래를 펼치지 않고 바로 고른다.
+  const recent = document.createElement('div');
+  recent.className = 'conv-recent';
+  recent.setAttribute('role', 'group');
+  recent.setAttribute('aria-label', '최근에 쓴 도구');
+  groups.append(search, none, recent);
+  const groupViews: Array<{ section: HTMLElement; expand: (open: boolean) => void; items: Array<{ choice: Choice; button: HTMLButtonElement; title: string; haystack: string }> }> = [];
+  const byId = new Map(GROUPS.flatMap(group => group.choices.map(choice => [choice.id, choice] as const)));
+
   const select = async (choice: Choice): Promise<void> => {
     wanted = choice.id;
+    remember(choice.id);
+    renderRecent();
+    if (location.hash !== `#${choice.id}`) {
+      try { history.replaceState(history.state, '', `#${choice.id}`); } catch { /* 주소를 못 바꿔도 도구는 연다 */ }
+    }
     for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === choice.id));
     toggle.textContent = `${choice.title} · 다른 도구 고르기`;
     collapse(true);
@@ -146,6 +173,8 @@ export function mountConverters(root: HTMLElement): void {
     };
     expand(false);
     toggleGroup.addEventListener('click', () => expand(grid.hidden));
+    const view = { section, expand, items: [] as Array<{ choice: Choice; button: HTMLButtonElement; title: string; haystack: string }> };
+    groupViews.push(view);
     for (const choice of group.choices) expanders.set(choice.id, () => expand(true));
     section.append(heading, grid);
 
@@ -169,10 +198,74 @@ export function mountConverters(root: HTMLElement): void {
 
       button.addEventListener('click', () => void select(choice));
       buttons.set(choice.id, button);
+      view.items.push({ choice, button, title: normalize(`${choice.title} ${aliases(choice.title)}`), haystack: normalize(`${choice.title} ${choice.summary} ${group.title} ${aliases(`${choice.title} ${choice.summary} ${group.title}`)}`) });
       grid.append(button);
     }
     groups.append(section);
   }
+
+  const filter = (): void => {
+    const query = normalize(search.value);
+    let total = 0;
+    for (const view of groupViews) {
+      let hits = 0;
+      for (const item of view.items) {
+        const match = !query || query.split(' ').every(word => item.haystack.includes(word));
+        item.button.hidden = !match;
+        if (match) hits++;
+      }
+      view.section.hidden = hits === 0;
+      total += hits;
+      // 찾는 중에는 맞는 갈래를 모두 펼친다. 지우면 고른 도구의 갈래만 펼쳐 둔다.
+      view.expand(query ? hits > 0 : view.items.some(item => item.choice.id === wanted));
+    }
+    recent.hidden = Boolean(query) || !recent.childElementCount;
+    none.hidden = !query || total > 0;
+    none.textContent = none.hidden ? '' : `"${search.value.trim()}" 에 맞는 도구가 없습니다.`;
+  };
+  search.addEventListener('input', filter);
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      // 이름에 맞는 것을 설명에만 맞는 것보다 앞세운다("워드" → 문서 변환이 아니라 Word 편집).
+      const shown = groupViews.flatMap(view => view.items).filter(item => !item.button.hidden);
+      const query = normalize(search.value);
+      const first = shown.find(item => query.split(' ').every(word => item.title.includes(word))) ?? shown[0];
+      if (first) { event.preventDefault(); void select(first.choice); }
+    }
+    if (event.key === 'Escape' && search.value) { search.value = ''; filter(); }
+  });
+
+  const renderRecent = (): void => {
+    const ids = recall().filter(id => byId.has(id));
+    recent.replaceChildren();
+    if (ids.length) {
+      const label = document.createElement('span');
+      label.className = 'conv-recent__label';
+      label.textContent = '최근';
+      recent.append(label);
+    }
+    for (const id of ids) {
+      const choice = byId.get(id)!;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'conv-recent__item';
+      chip.dataset['recent'] = id;
+      chip.textContent = choice.title;
+      chip.setAttribute('aria-pressed', String(id === wanted));
+      chip.addEventListener('click', () => void select(choice));
+      recent.append(chip);
+    }
+    recent.hidden = !ids.length || Boolean(search.value.trim());
+  };
+  renderRecent();
+
+  // 주소 끝의 #도구 로 바로 연다 — 즐겨찾기·공유한 링크와 새로 고침 뒤에도 같은 도구가 열린다.
+  const fromHash = (): void => {
+    const choice = byId.get(decodeURIComponent(location.hash.slice(1)));
+    if (choice && choice.id !== wanted) void select(choice);
+  };
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
 
   const layout = document.createElement('div');
   layout.className = 'conv-layout';
@@ -252,12 +345,76 @@ function notice(text: string, error = false): HTMLElement {
   return line;
 }
 
-/** 아직 아무것도 고르지 않았을 때. 빈 칸만 두면 고장으로 보인다. */
-function placeholder(): HTMLElement {
+/**
+ * 아직 아무것도 고르지 않았을 때. 빈 칸만 두면 고장으로 보이고, 접힌 갈래만 있으면 두 번
+ * 눌러야 한다. 모든 도구를 한 줄 설명과 함께 펼쳐 한 번에 고르게 한다.
+ */
+function start(open: (choice: Choice) => void): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'conv-start';
   const empty = document.createElement('p');
   empty.className = 'conv-empty';
-  empty.textContent = '하려는 변환을 고르세요. 고른 것만 여기에 열립니다.';
-  return empty;
+  empty.textContent = '하려는 일을 고르세요. 고른 도구만 여기에 열립니다.';
+  wrap.append(empty);
+  for (const group of GROUPS) {
+    const section = document.createElement('section');
+    section.className = 'conv-start__group';
+    const title = document.createElement('h3');
+    title.className = 'conv-start__title';
+    title.textContent = group.title;
+    const grid = document.createElement('div');
+    grid.className = 'conv-start__grid';
+    for (const choice of group.choices) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'conv-start-card';
+      card.dataset['start'] = choice.id;
+      const name = document.createElement('span');
+      name.className = 'conv-start-card__title';
+      name.textContent = choice.title;
+      const summary = document.createElement('span');
+      summary.className = 'conv-start-card__summary';
+      summary.textContent = choice.summary;
+      card.append(name, summary);
+      card.addEventListener('click', () => open(choice));
+      grid.append(card);
+    }
+    section.append(title, grid);
+    wrap.append(section);
+  }
+  return wrap;
+}
+
+/** 찾기용 글자: 대소문자·띄어쓰기·가운뎃점을 가리지 않는다. 낱말 사이 띄어쓰기 하나는 남긴다. */
+function normalize(text: string): string {
+  return text.toLocaleLowerCase('ko-KR').replace(/[·,()→]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** 다른 이름으로 찾아도 걸리게 한다(엑셀 ↔ excel, 워드 ↔ word …). */
+const ALIASES: Array<[RegExp, string]> = [
+  [/엑셀|excel|xls/i, '엑셀 excel xlsx xls 스프레드시트 시트'],
+  [/word|docx/i, '워드 word docx 문서'],
+  [/pdf/i, 'pdf 피디에프'],
+  [/이미지|사진/, '이미지 사진 그림 image jpg png'],
+  [/zip/i, 'zip 압축'],
+  [/hwpx|한글/i, '한글 hwp hwpx'],
+  [/합치기|병합/, '합치기 병합 merge'],
+];
+function aliases(text: string): string {
+  return ALIASES.filter(([pattern]) => pattern.test(text)).map(([, words]) => words).join(' ');
+}
+
+/** 최근에 쓴 도구(앞이 가장 최근). 저장소를 못 쓰는 브라우저에서는 그냥 비어 있다. */
+const RECENT_KEY = 'conv-recent';
+const RECENT_MAX = 4;
+function recall(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string').slice(0, RECENT_MAX) : [];
+  } catch { return []; }
+}
+function remember(id: string): void {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recall().filter(other => other !== id)].slice(0, RECENT_MAX))); } catch { /* 기억하지 못해도 괜찮다 */ }
 }
 
 /**
@@ -278,16 +435,19 @@ function header(): HTMLElement {
   section.innerHTML = `
     <h1>변환기</h1>
     <p class="conv-intro__lede">
-      문서·PDF·이미지·텍스트를 바꾸고, 사무에서 자주 쓰는 계산과 파일 손질까지 한자리에서 합니다.
+      문서·PDF·이미지를 바꾸고, Word·엑셀 문서를 고치고, 사무 계산과 파일 손질까지 한자리에서 합니다.
     </p>
     <p class="conv-intro__promise">
       <strong>고른 파일은 이 컴퓨터를 벗어나지 않습니다.</strong>
       모든 변환이 브라우저 안에서 끝나며, 어디로도 올려 보내지 않습니다.
     </p>
-    <p>
-      <code>.hwp</code>(한글 5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서라 브라우저에서 열지 못합니다.
-      한글이 설치된 PC 에서 <code>desktop/hwp-to-hwpx.ps1</code> 로 HWPX 로 바꾼 뒤 올려 주세요.
-    </p>
+    <details class="conv-intro__more">
+      <summary>한글(.hwp) 파일은 어떻게 하나요?</summary>
+      <p>
+        <code>.hwp</code>(한글 5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서라 브라우저에서 열지 못합니다.
+        한글이 설치된 PC 에서 <code>desktop/hwp-to-hwpx.ps1</code> 로 HWPX 로 바꾼 뒤 올려 주세요.
+      </p>
+    </details>
   `;
   return section;
 }

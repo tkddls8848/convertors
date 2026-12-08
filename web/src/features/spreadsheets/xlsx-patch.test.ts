@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import * as XLSX from 'xlsx';
 
 import { patchXlsx } from './xlsx-patch';
@@ -43,12 +43,38 @@ describe('xlsx 의 칸 값만 바꿔 넣는다', () => {
     }
   });
 
-  it('글자 칸·빈 칸은 고치지 않고 알린다', () => {
-    const { problems } = patchXlsx(quote(), [
-      { sheet: '견적', address: 'A2', value: 5 },
+  it('글자 칸에 숫자는 넣지 않고 알린다', () => {
+    const { problems } = patchXlsx(quote(), [{ sheet: '견적', address: 'A2', value: 5 }]);
+    expect(problems.map(p => p.address)).toEqual(['A2']);
+  });
+
+  it('빈 칸에 숫자·글자를 넣는다 — 없는 칸은 열 순서 자리에, 없는 행은 행 순서 자리에 끼운다', () => {
+    const { bytes, problems } = patchXlsx(quote(), [
       { sheet: '견적', address: 'B3', value: 5 },
+      { sheet: '견적', address: 'A3', value: '소계' },
+      { sheet: '견적', address: 'C7', value: '비고' },
+      { sheet: '견적', address: 'B6', value: 1 },
     ]);
-    expect(problems.map(p => p.address)).toEqual(['A2', 'B3']);
+    expect(problems).toEqual([]);
+    const sheet = XLSX.read(bytes).Sheets['견적']!;
+    expect(sheet['B3']!.v).toBe(5);
+    expect(sheet['C7']!.v).toBe('비고');
+    expect(sheet['B6']!.v).toBe(1);
+    const xml = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']!);
+    const order = [...xml.matchAll(/<c r="([A-Z]+\d+)"/g)].map(m => m[1]);
+    expect(order.indexOf('B3')).toBeGreaterThan(order.indexOf('A3'));
+    expect(order.indexOf('B6')).toBeLessThan(order.indexOf('C7'));
+    expect(order.indexOf('B6')).toBeGreaterThan(order.indexOf('D4'));
+  });
+
+  it('서식만 있는 빈 칸에 값을 넣으면 그 서식(s)을 지킨다', () => {
+    const files = unzipSync(quote());
+    const path = 'xl/worksheets/sheet1.xml';
+    const xml = strFromU8(files[path]!).replace(/<row r="3"([^>]*)>/, '<row r="3"$1><c r="A3" s="1"/>').replace(/<c r="A3" t="s"><v>\d+<\/v><\/c>/, '');
+    files[path] = strToU8(xml);
+    const { bytes, problems } = patchXlsx(zipSync(files), [{ sheet: '견적', address: 'A3', value: 12 }]);
+    expect(problems).toEqual([]);
+    expect(strFromU8(unzipSync(bytes)[path]!)).toContain('<c r="A3" s="1"><v>12</v></c>');
   });
 
   it('없는 시트를 고치려 하면 알린다', () => {

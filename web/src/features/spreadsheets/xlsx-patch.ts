@@ -33,26 +33,80 @@ function sheetPaths(files: Record<string, Uint8Array>): Map<string, string> {
   return paths;
 }
 
+/** 값만 든 칸 하나(수식 없음). 스타일(s) 등 원래 속성은 남기고 형식(t)만 값에 맞춘다. */
+function valueCell(attributes: string, value: XlsValue): string | { reason: string } {
+  const base = attributes.replace(/\s*\bt="[^"]*"/, '');
+  if (typeof value === 'number') return `<c${base}><v>${value}</v></c>`;
+  // 공유 문자열 표는 건드리지 않고 그 칸 안에 글자를 넣는다(inlineStr).
+  if (typeof value === 'string') return `<c${base} t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+  return { reason: '숫자나 글자만 넣을 수 있습니다.' };
+}
+
+const columnNumber = (letters: string): number => letters.split('').reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+
+/** 파일에 없는 칸(한 번도 쓰지 않은 빈 칸)을 행 안의 열 순서 자리에 새로 끼운다. 행이 없으면 행도 만든다. */
+function insertCell(xml: string, address: string, value: XlsValue): string | { reason: string } {
+  const m = /^([A-Z]+)(\d+)$/.exec(address);
+  if (!m) return { reason: '칸 주소를 읽지 못했습니다.' };
+  const col = columnNumber(m[1]!);
+  const rowNumber = Number(m[2]);
+  const cell = valueCell(` r="${address}"`, value);
+  if (typeof cell !== 'string') return cell;
+  const row = new RegExp(`<row\\b(?=[^>]*\\br="${rowNumber}")[^>]*?(?:/>|>([\\s\\S]*?)</row>)`).exec(xml);
+  if (row) {
+    const open = /^<row\b[^>]*?(\/?)>/.exec(row[0])!;
+    if (open[1]) {
+      // <row r="5" … /> — 빈 행: 닫는 꼴로 풀어 칸 하나를 넣는다.
+      const rebuilt = `${open[0].replace(/\s*\/>$/, '>')}${cell}</row>`;
+      return xml.slice(0, row.index) + rebuilt + xml.slice(row.index + row[0].length);
+    }
+    const bodyStart = row.index + open[0].length;
+    const body = row[1] ?? '';
+    // 열 순서로 들어가야 엑셀이 파일을 고쳐 달라고 하지 않는다.
+    let insertAt = bodyStart + body.length;
+    for (const c of body.matchAll(/<c\b[^>]*\br="([A-Z]+)\d+"/g)) {
+      if (columnNumber(c[1]!) > col) { insertAt = bodyStart + c.index; break; }
+    }
+    return xml.slice(0, insertAt) + cell + xml.slice(insertAt);
+  }
+  const sheetData = /<sheetData\b[^>]*?(\/?)>/.exec(xml);
+  if (!sheetData) return { reason: '시트 자료 자리를 찾지 못했습니다.' };
+  const newRow = `<row r="${rowNumber}">${cell}</row>`;
+  if (sheetData[1]) return xml.slice(0, sheetData.index) + `<sheetData>${newRow}</sheetData>` + xml.slice(sheetData.index + sheetData[0].length);
+  const end = xml.indexOf('</sheetData>', sheetData.index);
+  let insertAt = end;
+  const rows = /<row\b[^>]*\br="(\d+)"/g;
+  rows.lastIndex = sheetData.index;
+  for (let r = rows.exec(xml); r && r.index < end; r = rows.exec(xml)) {
+    if (Number(r[1]) > rowNumber) { insertAt = r.index; break; }
+  }
+  return xml.slice(0, insertAt) + newRow + xml.slice(insertAt);
+}
+
 /** 칸 하나를 고친 XML. 고칠 수 없으면 까닭(문자열)을 돌려준다. */
 function patchCell(xml: string, address: string, value: XlsValue): string | { reason: string } {
   const pattern = new RegExp(`<c\\b(?=[^>]*\\br="${address}")([^>]*?)(?:/>|>([\\s\\S]*?)</c>)`);
   const match = pattern.exec(xml);
-  if (!match) return { reason: '숫자가 든 칸이 아니라 고칠 수 없습니다(빈 칸).' };
+  if (!match) return insertCell(xml, address, value);
   let attributes = match[1]!.replace(/\s*\/$/, '');
   const inner = match[2] ?? '';
   const type = /\bt="([^"]*)"/.exec(attributes)?.[1] ?? 'n';
   const formula = /<f\b/.test(inner);
+  const replace = (rebuilt: string): string => xml.slice(0, match.index) + rebuilt + xml.slice(match.index + match[0].length);
   if (!formula) {
+    // 서식만 있는 빈 칸(<c r="B5" s="3"/>): 양식의 빈 칸이다. 스타일은 그대로 두고 값을 넣는다.
+    if (!/<v[\s>]|<is\b/.test(inner)) {
+      const rebuilt = valueCell(attributes, value);
+      return typeof rebuilt === 'string' ? replace(rebuilt) : rebuilt;
+    }
     const text = type === 's' || type === 'str' || type === 'inlineStr';
     if (text) {
       if (typeof value !== 'string') return { reason: '글자 칸에는 글자만 넣을 수 있습니다.' };
-      // 공유 문자열 표는 건드리지 않고 그 칸 안에 글자를 넣는다(inlineStr). 스타일(s)은 그대로다.
-      const rebuilt = `<c${attributes.replace(/\s*\bt="[^"]*"/, '')} t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
-      return xml.slice(0, match.index) + rebuilt + xml.slice(match.index + match[0].length);
+      return replace(valueCell(attributes, value) as string);
     }
-    if (type !== 'n' || !/<v>/.test(inner)) return { reason: '빈 칸이라 고칠 수 없습니다.' };
+    if (type !== 'n') return { reason: '이 형식의 칸은 고칠 수 없습니다.' };
     if (typeof value !== 'number') return { reason: '숫자 칸에는 숫자만 넣을 수 있습니다.' };
-    return xml.slice(0, match.index) + match[0].replace(/<v>[^<]*<\/v>/, `<v>${value}</v>`) + xml.slice(match.index + match[0].length);
+    return replace(match[0].replace(/<v>[^<]*<\/v>/, `<v>${value}</v>`));
   }
   let newType: string | null;
   let text: string;

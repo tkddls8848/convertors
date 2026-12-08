@@ -29,7 +29,7 @@ export function sheetEditTool(): HTMLElement {
       양식(글꼴·테두리·병합·인쇄 설정)은 원본 그대로 두고 고친 칸의 값만 바꿉니다. 파일은 이 기기를 벗어나지 않습니다. 20MB까지.</p>
     <details class="conv-more"><summary>안 되는 것</summary>
       <ul class="conv-notes">
-        <li>빈 칸에 값 넣기, 숫자 칸을 글자로(또는 그 반대로) 바꾸기, 행·열 더하기, 서식 바꾸기.</li>
+        <li>숫자 칸을 글자로(또는 그 반대로) 바꾸기, 행·열 더하기, 서식 바꾸기. 빈 칸에 값 넣기는 .xlsx 에서만 됩니다.</li>
         <li>계산할 줄 모르는 수식은 고치지 않고 알립니다(합계·반올림·IF·한글 금액 NUMBERSTRING 등 견적서에 흔한 것은 계산합니다). 엑셀에서 열면 다시 계산되도록 표시하지만, 휴대폰 미리보기에는 옛 값이 보일 수 있습니다.</li>
         <li>.xls 의 숫자 칸 일부는 파일 구조상 정수 ±5억·소수 둘째 자리까지만 담깁니다.</li>
         <li>암호가 걸린 파일, 엑셀 95 이전 형식.</li>
@@ -50,7 +50,7 @@ export function sheetEditTool(): HTMLElement {
       <button type="button" class="conv-download" data-action="save" disabled>고친 파일 저장</button>
       <button type="button" data-action="undo" disabled>모두 되돌리기</button>
     </div>
-    <p class="conv-note sheet-edit-hint" hidden>밑줄 친 칸(숫자·글자)을 눌러 고치세요. 수식 칸은 고친 칸을 따라 저절로 바뀝니다.</p>
+    <p class="conv-note sheet-edit-hint" hidden>밑줄 친 칸(숫자·글자)을 눌러 고치세요. .xlsx 는 빈 칸도 눌러 채울 수 있습니다. 수식 칸은 고친 칸을 따라 저절로 바뀝니다.</p>
     <div class="sheet-edit-grid-wrap" hidden><table class="sheet-edit-grid"></table></div>
   `);
 
@@ -163,14 +163,16 @@ export function sheetEditTool(): HTMLElement {
         const { text, state } = textOf(sheetName, address, cell);
         if (state) td.dataset['state'] = state;
         if (cell?.f) td.classList.add('is-formula');
-        if (cell && (cell.t === 'n' || cell.t === 's') && !cell.f) {
+        const blank = !cell || cell.t === 'z' || (cell.v === undefined && !cell.f);
+        if ((cell && (cell.t === 'n' || cell.t === 's') && !cell.f && !blank) || (blank && file && !file.xls)) {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'sheet-cell';
           button.dataset['address'] = address;
           button.textContent = text;
-          button.setAttribute('aria-label', `${address} ${text} 고치기`);
-          button.addEventListener('click', () => startEdit(td, sheetName, address, cell));
+          if (blank) button.dataset['blank'] = 'yes';
+          button.setAttribute('aria-label', blank && !text ? `${address} 빈 칸 채우기` : `${address} ${text} 고치기`);
+          button.addEventListener('click', () => startEdit(td, sheetName, address, blank ? undefined : cell));
           td.append(button);
         } else td.textContent = text;
         if (typeof cell?.v === 'number' || cell?.t === 'n') td.classList.add('num');
@@ -182,12 +184,15 @@ export function sheetEditTool(): HTMLElement {
     if (range.e.r > lastRow || range.e.c > lastCol) say(`이 시트는 ${LIMITS.rows}줄·${LIMITS.cols}열까지만 보여 줍니다.`);
   };
 
-  const startEdit = (td: HTMLTableCellElement, sheetName: string, address: string, cell: XLSX.CellObject): void => {
-    const numeric = cell.t === 'n';
-    const current = edits.get(keyOf(sheetName, address)) ?? (numeric ? Number(cell.v) : String(cell.v ?? ''));
+  const startEdit = (td: HTMLTableCellElement, sheetName: string, address: string, cell: XLSX.CellObject | undefined): void => {
+    // 빈 칸은 적은 글이 숫자 꼴이면 숫자로, 아니면 글자로 넣는다.
+    const blank = !cell;
+    const numeric = cell?.t === 'n';
+    const current = edits.get(keyOf(sheetName, address)) ?? (blank ? '' : numeric ? Number(cell.v) : String(cell.v ?? ''));
     const field = document.createElement('input');
     field.type = 'text';
     field.inputMode = numeric ? 'decimal' : 'text';
+    if (blank) field.dataset['blank'] = 'yes';
     field.className = 'sheet-cell-input';
     field.value = String(current);
     field.setAttribute('aria-label', `${address} 새 값`);
@@ -197,12 +202,14 @@ export function sheetEditTool(): HTMLElement {
       finished = true;
       if (keep) {
         let value: number | string = field.value;
+        const asNumber = field.value.replace(/[,\s원]/g, '');
+        if (blank && asNumber !== '' && Number.isFinite(Number(asNumber))) value = Number(asNumber);
         if (numeric) {
           const text = field.value.replace(/[,\s원]/g, '');
           value = Number(text);
           if (text === '' || !Number.isFinite(value)) { say(`${address}: 숫자로 적어 주세요.`, 'error'); renderGrid(); return; }
         }
-        const original = numeric ? Number(cell.v) : String(cell.v ?? '');
+        const original = blank ? '' : numeric ? Number(cell.v) : String(cell.v ?? '');
         if (value === original) edits.delete(keyOf(sheetName, address)); else edits.set(keyOf(sheetName, address), value);
         recompute();
         say(edits.size ? `고친 칸 ${edits.size}개 · 바뀌는 수식 칸 ${result.changes.filter(c => c.formula).length}개. 다 고쳤으면 "고친 파일 저장"을 누르세요.` : '');

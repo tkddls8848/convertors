@@ -138,7 +138,7 @@ try {
 
   await page.goto(base, { waitUntil: 'load' });
   // 도구 고르기가 서야 첫 화면이 다 온 것이다. main.ts 가 panel 을 늦게 받아 온다.
-  await page.locator('.conv-choice').first().waitFor();
+  await page.locator('.conv-choice').first().waitFor({ state: 'attached' });
   await page.waitForLoadState('networkidle');
   assert.deepEqual(failed, [], `첫 화면에서 오류가 났다: ${failed.join(' | ')}`);
 
@@ -164,7 +164,7 @@ try {
   );
 
   // --- 3. 도구를 하나 고르면 그 도구 것만 오는가 ------------------------------
-  await page.locator(`[data-choice="${PICK.choice}"]`).click();
+  await page.locator(`[data-start="${PICK.choice}"]`).click();
   await page.locator('.conv-tool').first().waitFor();
   await page.waitForLoadState('networkidle');
 

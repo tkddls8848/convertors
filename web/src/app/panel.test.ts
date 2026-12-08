@@ -20,6 +20,8 @@ function choose(id: string) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  history.replaceState(null, '', location.pathname);
+  localStorage.clear();
   document.body.replaceChildren();
   mountConverters(document.body);
 });
@@ -122,4 +124,37 @@ it('고른 도구가 든 갈래는 펼쳐 둔다 — 지금 어디에 있는지 
   choose('first');
   await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('First'));
   expect(document.querySelector('.conv-group__toggle')!.getAttribute('aria-expanded')).toBe('true');
+});
+
+it('아무것도 고르지 않았으면 모든 도구를 설명과 함께 펼쳐 두고, 누르면 그 도구를 연다', async () => {
+  const card = document.querySelector<HTMLButtonElement>('.conv-stage [data-start="second"]')!;
+  expect(card.textContent).toContain('S2');
+  builders.second.mockImplementation(() => tool('Second'));
+  card.click();
+  await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('Second'));
+});
+
+it('도구 찾기는 이름·설명으로 거르고, Enter 로 맨 위의 것을 연다', async () => {
+  const search = document.querySelector<HTMLInputElement>('#conv-search')!;
+  search.value = 's2';
+  search.dispatchEvent(new Event('input'));
+  expect(document.querySelector<HTMLElement>('[data-choice="first"]')!.hidden).toBe(true);
+  expect(document.querySelector<HTMLElement>('[data-choice="second"]')!.hidden).toBe(false);
+  builders.second.mockImplementation(() => tool('Second'));
+  search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('Second'));
+  search.value = '없는도구';
+  search.dispatchEvent(new Event('input'));
+  expect(document.querySelector('.conv-search__none')!.textContent).toContain('없는도구');
+});
+
+it('고른 도구를 주소(#id)와 최근 목록에 남기고, 주소로 다시 연다', async () => {
+  builders.first.mockImplementation(() => tool('First'));
+  choose('first');
+  await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('First'));
+  expect(location.hash).toBe('#first');
+  expect(document.querySelector('[data-recent="first"]')).not.toBeNull();
+  document.body.replaceChildren();
+  mountConverters(document.body);
+  await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('First'));
 });

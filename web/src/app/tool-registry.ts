@@ -25,6 +25,13 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    title: 'Word',
+    choices: [
+      { id: 'docx-edit', title: 'Word 편집', summary: '.docx 계약서·공문의 글자를 고치고 표 빈 칸을 채운다, 양식은 그대로', build: () => import('../features/documents/docx-edit-panel').then(m => m.docxEditTool()) },
+      { id: 'docx-replace', title: 'Word 찾아 바꾸기', summary: '여러 .docx 에서 회사명·연도 같은 말을 한 번에 바꾼다', build: () => import('../features/documents/docx-replace-panel').then(m => m.docxReplaceTool()) },
+    ],
+  },
+  {
     title: '엑셀·표',
     choices: [
       { id: 'sheet-edit', title: '엑셀 편집', summary: '.xls·.xlsx 견적서의 칸을 고치면 합계까지 다시 계산, 양식은 그대로', build: () => import('../features/spreadsheets/sheet-edit-panel').then(m => m.sheetEditTool()) },

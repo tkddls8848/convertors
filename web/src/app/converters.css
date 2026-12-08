@@ -734,3 +734,164 @@
 .sheet-edit-changes { margin: 0; padding-left: 1.2rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .sheet-edit-problems li { color: var(--danger); }
 .sheet-edit-grid td:not(.num) .sheet-cell-input { min-width: 10rem; text-align: left; }
+
+/* --- 쓰기 편하게 다듬기 --------------------------------------------------------
+   [hidden] 은 display 를 정한 칸(.conv-actions·.conv-choice …)에서도 언제나 감춘다.
+   빠지면 파일을 고르기 전부터 빈 "시트" 고르기·잠긴 저장 단추가 보인다. */
+.converters [hidden] { display: none !important; }
+
+/* 머리말은 짧게 — 도구가 첫 화면에 더 많이 들어오게 한다. */
+.conv-intro { margin-bottom: 1.25rem; }
+.conv-intro h1 { font-size: 1.6rem; }
+.conv-intro__promise { margin-bottom: 0.5rem; }
+.conv-intro__more summary { cursor: pointer; width: fit-content; color: var(--muted); font-size: 0.9rem; }
+.conv-intro__more[open] summary { margin-bottom: 0.4rem; }
+.conv-intro__more p { font-size: 0.92rem; }
+
+/* 도구 찾기 */
+.conv-search {
+  width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.75rem 0.55rem 2.1rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2399a1b3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 0.7rem 50%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.conv-search:focus { border-color: var(--accent); }
+.conv-search::placeholder { color: var(--muted); }
+.conv-search__none { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+
+/* 최근에 쓴 도구 */
+.conv-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0 0 0.75rem; }
+.conv-recent__label { width: 100%; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.conv-recent__item {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.conv-recent__item:hover, .conv-recent__item[aria-pressed='true'] { border-color: var(--accent); }
+
+/* 첫 화면 — 모든 도구를 설명과 함께 펼친다. */
+.conv-start { display: flex; flex-direction: column; gap: 1.25rem; }
+.conv-start .conv-empty { padding: 0.9rem 1rem; text-align: left; border-style: solid; background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--text); }
+.conv-start__title { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.02em; }
+.conv-start__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.6rem; }
+.conv-start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.8rem 0.9rem;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 0.12s, transform 0.12s;
+}
+.conv-start-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.conv-start-card__summary { color: var(--muted); font-size: 0.85rem; font-weight: 400; line-height: 1.45; }
+/* 좁은 화면에서는 위 목록과 겹치므로 첫 화면 카드를 한 줄씩 짧게 둔다. */
+@media (max-width: 56rem) {
+  .conv-start__grid { grid-template-columns: 1fr; }
+}
+
+/* 파일 고르기 칸 — 더 크고 분명하게. 그림은 배경이라 이름표 글(접근성 이름)에 섞이지 않는다. */
+.conv-drop {
+  padding: 1.75rem 1rem 1.5rem;
+  background: color-mix(in srgb, var(--accent) 4%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='none' stroke='%237aa2f7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 18V5m0 0-5 5m5-5 5 5'/%3E%3Cpath d='M5 18v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E") no-repeat 50% 0.9rem;
+  padding-top: 3.25rem;
+  border-width: 2px;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.conv-drop[data-over='yes'] { background-color: color-mix(in srgb, var(--accent) 14%, transparent); }
+.conv-drop input::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.conv-kit button:disabled, .conv-download:disabled { opacity: 0.45; cursor: default; }
+.conv-notes li[data-tone='error'] { color: var(--danger); }
+.conv-kit kbd { padding: 0 0.3rem; font: 0.85em "Cascadia Mono", Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; }
+
+/* 엑셀 편집 — 빈 칸도 누를 자리가 보이게 */
+.sheet-edit-grid .sheet-cell[data-blank] { min-width: 3rem; text-decoration: none; }
+.sheet-edit-grid .sheet-cell[data-blank]:hover, .sheet-edit-grid .sheet-cell[data-blank]:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* --- Word 편집 ---------------------------------------------------------------
+   문서를 종이처럼 보이고 문단을 눌러 고친다. 표는 표 모양 그대로, 빈 칸은 점선으로. */
+.docx-edit-replace { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 0.75rem; }
+.docx-edit-replace label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; color: var(--muted); }
+.docx-edit-replace label:has(input[type='checkbox']) { flex-direction: row; align-items: center; gap: 0.35rem; padding-bottom: 0.5rem; }
+.docx-edit-doc {
+  max-height: 75vh;
+  overflow: auto;
+  padding: 1.25rem 1.5rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.docx-part + .docx-part, .docx-part-more { margin-top: 1rem; }
+.docx-part > h3 { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.docx-part-more > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.conv-docx-edit .docx-edit-doc button.docx-para {
+  display: block;
+  width: 100%;
+  min-height: 1.9rem;
+  margin: 0 0 0.1rem;
+  padding: 0.25rem 0.5rem;
+  font-weight: 400;
+  line-height: 1.6;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.conv-docx-edit .docx-edit-doc button.docx-para:hover { border-color: var(--line); background: var(--surface); }
+.conv-docx-edit .docx-edit-doc button.docx-para[data-heading] { font-size: 1.1rem; font-weight: 700; }
+.conv-docx-edit .docx-edit-doc button.docx-para[data-edited] { background: color-mix(in srgb, var(--accent) 20%, transparent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.conv-docx-edit .docx-edit-doc button.docx-para:disabled { cursor: default; opacity: 1; }
+.docx-table-wrap { max-width: 100%; overflow-x: auto; margin: 0.4rem 0 0.6rem; }
+.docx-table { border-collapse: collapse; min-width: 50%; }
+.docx-table td { min-width: 5rem; padding: 0.1rem; vertical-align: top; border: 1px solid var(--line); }
+.conv-docx-edit .docx-table button.docx-para[data-empty='yes'] { border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); }
+.docx-edit-input {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.1rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+/* Word 찾아 바꾸기 */
+.docx-replace-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; }
+.docx-replace-row label { display: flex; flex-direction: column; gap: 0.2rem; flex: 1 1 12rem; font-size: 0.9rem; color: var(--muted); }
+.docx-replace-row > span { padding-bottom: 0.5rem; color: var(--muted); }
+.conv-docx-replace .conv-actions label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+.conv-more { margin-bottom: 0.75rem; }
+/* 좁은 화면에서는 위의 목록이 같은 일을 하므로 첫 화면 카드는 빼고 안내만 남긴다. */
+@media (max-width: 56rem) {
+  .conv-start__group { display: none; }
+}
