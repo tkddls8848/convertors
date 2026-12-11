@@ -37,6 +37,11 @@
       <div id="end" style="z-index: 2" data-composition-id="end" data-composition-src="compositions/end.html"
         data-start="34.15" data-duration="4.2" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
 
+      <!-- 배경음악: "Corporate company introduction video" — Bertsz, Freesound #524308, CC0 1.0 (출처 표기 의무 없음).
+           부탁·막힘(0–4.55초)은 거의 조용하게 두고, 종이가 들려 실제 화면이 나올 때 음악이 열린다.
+           곡의 20.5초에서 들어가면 곡의 끝이 영상의 끝과 맞는다(120bpm, 박자 0.5초). +10dB(정수리 -1dBTP 아래). -->
+      <audio id="bgm" class="clip" src="assets/music/corporate-intro-bertsz-cc0.mp3" data-start="4.55" data-duration="33.8"
+        data-media-start="20.5" data-volume="3.16" data-fade-in="0.25" data-track-index="9"></audio>
       <!-- 소리: 화면의 실제 동작에만. 각 소리의 최고점이 그림보다 한 프레임 늦게 오도록 놓았다. -->
       <audio id="sfx-msg1" class="clip" src="assets/sfx/sfx_003.mp3" data-start="0.05" data-duration="1.5" data-volume="0.55" data-track-index="5"></audio>
       <audio id="sfx-lift" class="clip" src="assets/sfx/sfx_004.mp3" data-start="4.59" data-duration="0.6" data-volume="0.7" data-track-index="4"></audio>

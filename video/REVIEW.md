@@ -11,10 +11,13 @@
 ## 잰 것 / 본 것
 - `hyperframes check`: 오류 0. 남긴 경고 — `nested_media_start_basis_ambiguous`(동영상 시작 시각은 의도대로 장면 기준),
   `timeline_track_too_dense`(데모 장면 하나에 녹화 네 토막; 한 장면으로 두는 편이 맞춤이 쉽다).
-- 소리: 측정만 했고 들어 보지 않았다. 클릭·Enter 11번이 화면의 클릭 시각과 한 프레임 안에 맞는다. 정수리 -2.8 dBTP, 잘림 없음.
-  통합 음량 -21.9 LUFS — 음악이 없고 효과음만 있어 낮다.
-- 음악 없음: 이 환경에 음악 원천이 없다(HeyGen 로그인 필요). `npx hyperframes auth login` 뒤
-  `npx hyperframes media-use resolve --type bgm --intent "가벼운 사무 리듬, 110bpm, 끝에 밝게"` 로 넣을 수 있다.
+- 소리: 측정만 했고 들어 보지 않았다. 클릭·Enter 11번이 화면의 클릭 시각과 한 프레임 안에 맞는다.
+- 배경음악: "Corporate company introduction video" — Bertsz (Freesound #524308, https://freesound.org/people/Bertsz/sounds/524308/),
+  CC0 1.0 — 상업적 사용 가능, 출처 표기 의무 없음(원본 페이지에서 확인, 2026-12-11). Openverse 검색으로 찾았다.
+  120bpm. 곡의 20.5초에서 들어가 곡의 끝이 영상의 끝(38.35초)과 맞는다. 종이가 들리는 4.55초에 열리고, 그 앞(부탁·막힘)은 조용하다.
+  원곡이 작아(-28 LUFS) +10dB 올렸다.
+- 최종 믹스: 통합 -17.3 LUFS, 정수리 -1.2 dBTP, 잘림 없음. 소셜 권장(-16~-14)보다 조금 작다 — 더 올리면 정수리가 -1dBTP 를 넘는다.
+- 더 나은 음악이 필요하면 HeyGen 로그인(`npx hyperframes auth login`) 뒤 카탈로그 곡으로 바꿀 수 있다(index.html 의 #bgm 한 줄).
 
 ## 가장 약한 곳
 - 15초 무렵 Word 편집으로 넘어가기 직전, 엑셀 화면이 1배로 빠진 순간은 글자가 작다(폰에서 읽기 어려움). 다음엔 그 빠지는 동작을 저장 단추로 미는 쪽으로 바꾼다.
