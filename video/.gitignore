@@ -1,0 +1,5 @@
+renders/
+.hyperframes/
+.media/
+capture/frames/
+node_modules/

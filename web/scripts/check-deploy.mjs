@@ -147,7 +147,7 @@ for (const [label, pattern] of [
   ['og:image:width', /<meta\s+property="og:image:width"\s+content="1200"/],
   ['og:image:height', /<meta\s+property="og:image:height"\s+content="630"/],
   ['twitter:card', /<meta\s+name="twitter:card"\s+content="summary_large_image"/],
-  ['theme-color', /<meta\s+name="theme-color"\s+content="#12141a"/],
+  ['theme-color', /<meta\s+name="theme-color"\s+content="#141a29"/],
   ['favicon', /<link\s+rel="icon"\s+href="\/favicon\.svg"/],
 ]) assert.match(html, pattern, `index.html 에 ${label} 이 없다`);
 // 사내용 도구 시절의 흔적. 남아 있으면 robots.txt 를 열어도 소용이 없다.

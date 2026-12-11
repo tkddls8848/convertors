@@ -1,0 +1,32 @@
+// 시연용 견적서 — 실제 수식(금액·공급가액·부가세·합계)이 든 .xlsx 를 만든다.
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const require = createRequire(new URL('../../web/package.json', import.meta.url));
+const ExcelJS = require('exceljs');
+const book = new ExcelJS.Workbook();
+const ws = book.addWorksheet('견적서');
+ws.columns = [{ width: 22 }, { width: 14 }, { width: 9 }, { width: 13 }, { width: 15 }];
+ws.mergeCells('A1:E1');
+ws.getCell('A1').value = '견 적 서';
+ws.getCell('A1').font = { size: 18, bold: true };
+ws.getCell('A1').alignment = { horizontal: 'center' };
+ws.getCell('A2').value = '수신: ㈜오르카 귀중';
+ws.getCell('E2').value = '2026-12-11';
+const items = [['복사용지 A4', '2,500매', 20, 24000], ['볼펜 0.7mm', '12자루', 30, 4800], ['토너 카트리지', '정품', 4, 89000]];
+['품목', '규격', '수량', '단가', '금액'].forEach((h, i) => { const c = ws.getCell(3, i + 1); c.value = h; c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EEF9' } }; });
+let supply = 0;
+items.forEach(([name, spec, qty, price], i) => {
+  const r = 4 + i;
+  ws.getCell(r, 1).value = name; ws.getCell(r, 2).value = spec; ws.getCell(r, 3).value = qty; ws.getCell(r, 4).value = price;
+  ws.getCell(r, 5).value = { formula: `C${r}*D${r}`, result: qty * price };
+  supply += qty * price;
+  for (const c of [4, 5]) ws.getCell(r, c).numFmt = '#,##0';
+});
+const vat = Math.round(supply * 0.1);
+ws.getCell('D7').value = '공급가액'; ws.getCell('E7').value = { formula: 'SUM(E4:E6)', result: supply };
+ws.getCell('D8').value = '부가세'; ws.getCell('E8').value = { formula: 'ROUND(E7*0.1,0)', result: vat };
+ws.getCell('D9').value = '합계'; ws.getCell('E9').value = { formula: 'E7+E8', result: supply + vat };
+for (const a of ['E7', 'E8', 'E9']) ws.getCell(a).numFmt = '#,##0';
+ws.getCell('D9').font = ws.getCell('E9').font = { bold: true };
+writeFileSync(new URL('./fixtures/견적서.xlsx', import.meta.url), Buffer.from(await book.xlsx.writeBuffer()));
+console.log('공급가액', supply, '부가세', vat, '합계', supply + vat);

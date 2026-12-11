@@ -1,0 +1,33 @@
+{
+  "home": 0.31,
+  "type-quote": 2.8,
+  "sheet-open": 4,
+  "sheet-loaded": 6.05,
+  "sheet-type": 8.86,
+  "sheet-recalc": 9.53,
+  "sheet-saved": 12.41,
+  "type-contract": 16.82,
+  "docx-loaded": 19,
+  "docx-replaced": 24.53,
+  "docx-saved": 28.26,
+  "quick": 31.89,
+  "vat-type": 34,
+  "end": 37.25,
+  "clicks": [
+    2.45,
+    3.95,
+    8.47,
+    9.52,
+    12.33,
+    15.32,
+    16.73,
+    17.52,
+    20.9,
+    22.44,
+    24.45,
+    28.17,
+    31.1,
+    32.51,
+    33.92
+  ]
+}

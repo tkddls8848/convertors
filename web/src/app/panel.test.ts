@@ -158,3 +158,25 @@ it('고른 도구를 주소(#id)와 최근 목록에 남기고, 주소로 다시
   mountConverters(document.body);
   await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('First'));
 });
+
+it('첫 화면의 큰 찾기 칸은 낱말이 더 많이 맞는 도구를 열고, 연 뒤에는 찾던 말을 비운다', async () => {
+  const input = document.querySelector<HTMLInputElement>('#conv-home-search')!;
+  input.value = 'second s2';
+  input.dispatchEvent(new Event('input'));
+  expect(document.querySelector<HTMLElement>('[data-start="first"]')!.hidden).toBe(true);
+  builders.second.mockImplementation(() => tool('Second'));
+  input.closest('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await vi.waitFor(() => expect(document.querySelector('.conv-stage h2')!.textContent).toBe('Second'));
+  expect(input.value).toBe('');
+  expect(document.querySelector<HTMLElement>('[data-choice="first"]')!.hidden).toBe(false);
+  expect(document.querySelector('.converters, body')!.getAttribute('data-view') ?? document.body.dataset['view']).toBe('tool');
+});
+
+it('표시(변환기)를 누르면 첫 화면으로 돌아오고 주소의 #도구 를 지운다', async () => {
+  builders.first.mockImplementation(() => tool('First'));
+  choose('first');
+  await vi.waitFor(() => expect(location.hash).toBe('#first'));
+  document.querySelector<HTMLButtonElement>('.conv-brand')!.click();
+  expect(location.hash).toBe('');
+  expect(document.querySelector('.conv-stage [data-start="first"]')).not.toBeNull();
+});

@@ -38,7 +38,10 @@ export function mountConverters(root: HTMLElement): void {
   stage.setAttribute('role', 'region');
   stage.setAttribute('aria-label', '고른 도구');
   // 아직 아무것도 고르지 않았을 때는 모든 도구를 설명과 함께 펼쳐 둔다 — 한 번 눌러 바로 연다.
-  stage.append(start(choice => void select(choice)));
+  // 이 목록은 처음 한 번 만들어 들고 있다가, "모든 도구"로 돌아올 때 다시 붙인다.
+  const home = start(choice => void select(choice));
+  stage.append(home);
+  root.dataset['view'] = 'home';
 
   // 만든 도구는 버리지 않고 들고 있는다. 떼었다 붙여도 안에 든 것이 남는다.
   const built = new Map<string, HTMLElement>();
@@ -96,6 +99,9 @@ export function mountConverters(root: HTMLElement): void {
 
   const select = async (choice: Choice): Promise<void> => {
     wanted = choice.id;
+    // 첫 화면에서 도구로 갈 때는 머리가 접혀 화면이 크게 바뀐다. 그때는 맨 위로 곧바로 옮긴다.
+    const fromHome = root.dataset['view'] === 'home';
+    root.dataset['view'] = 'tool';
     remember(choice.id);
     renderRecent();
     if (location.hash !== `#${choice.id}`) {
@@ -140,7 +146,8 @@ export function mountConverters(root: HTMLElement): void {
       // 좁은 화면에서는 접힌 목록 아래로 도구를 끌어올린다. 넓은 화면에서도 목록이 화면에
       // 붙어 따라오므로, 아래로 내려 둔 채 고르면 새 도구의 윗부분이 화면 위로 숨는다 —
       // 그때도 도구의 맨 위로 옮긴다. 붙인 뒤에 해야 옮길 높이가 있다.
-      if (narrow() || stage.getBoundingClientRect().top < 0) {
+      if (fromHome && !narrow()) window.scrollTo?.({ top: 0, behavior: 'auto' });
+      else if (narrow() || stage.getBoundingClientRect().top < 0) {
         stage.scrollIntoView?.({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
       }
     }
@@ -198,7 +205,7 @@ export function mountConverters(root: HTMLElement): void {
 
       button.addEventListener('click', () => void select(choice));
       buttons.set(choice.id, button);
-      view.items.push({ choice, button, title: normalize(`${choice.title} ${aliases(choice.title)}`), haystack: normalize(`${choice.title} ${choice.summary} ${group.title} ${aliases(`${choice.title} ${choice.summary} ${group.title}`)}`) });
+      view.items.push({ choice, button, title: normalize(`${choice.title} ${aliases(choice.title)}`), haystack: normalize(`${choice.title} ${choice.summary} ${group.title} ${QUICK.filter(([id]) => id === choice.id).map(([, label]) => label).join(' ')} ${aliases(`${choice.title} ${choice.summary} ${group.title}`)}`) });
       grid.append(button);
     }
     groups.append(section);
@@ -263,14 +270,74 @@ export function mountConverters(root: HTMLElement): void {
   const fromHash = (): void => {
     const choice = byId.get(decodeURIComponent(location.hash.slice(1)));
     if (choice && choice.id !== wanted) void select(choice);
+    else if (!location.hash && wanted) goHome();
   };
+
+  /** 첫 화면으로 — 연 도구는 들고 있으니 다시 고르면 고치던 그대로 열린다. */
+  const goHome = (): void => {
+    wanted = '';
+    root.dataset['view'] = 'home';
+    for (const button of buttons.values()) button.setAttribute('aria-pressed', 'false');
+    toggle.textContent = '도구 고르기';
+    collapse(false);
+    stage.removeAttribute('aria-labelledby');
+    stage.setAttribute('aria-label', '고른 도구');
+    stage.replaceChildren(home);
+    renderRecent();
+    if (location.hash) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* 그대로 둔다 */ }
+    }
+    window.scrollTo?.({ top: 0, behavior: still() ? 'auto' : 'smooth' });
+  };
+
+  /** 찾는 말에 가장 맞는 도구. 이름에 맞는 것을 설명에만 맞는 것보다 앞세운다. */
+  const best = (text: string): Choice | null => {
+    const query = normalize(text);
+    if (!query) return null;
+    // 맞는 낱말이 많을수록 앞서고, 같으면 이름에 맞는 쪽이 앞선다. 낱말 하나만 맞아도 후보가 된다 —
+    // "견적서 금액"처럼 사람이 쓰는 말은 도구 설명과 꼭 같지 않다.
+    let top: { choice: Choice; score: number } | null = null;
+    for (const item of groupViews.flatMap(view => view.items)) {
+      const words = query.split(' ');
+      const score = words.filter(word => item.haystack.includes(word)).length * 10 + words.filter(word => item.title.includes(word)).length;
+      if (score > 0 && (!top || score > top.score)) top = { choice: item.choice, score };
+    }
+    return top?.choice ?? null;
+  };
+
+  // 첫 화면의 큰 찾기 칸: 치는 대로 아래 목록을 거르고, Enter 로 가장 맞는 도구를 연다.
+  const hero = header({
+    query: text => {
+      search.value = text;
+      filter();
+      const query = normalize(text);
+      let shown = 0;
+      for (const card of home.querySelectorAll<HTMLElement>('[data-start]')) {
+        const item = groupViews.flatMap(view => view.items).find(entry => entry.choice.id === card.dataset['start']);
+        const match = !query || Boolean(item && query.split(' ').every(word => item.haystack.includes(word)));
+        card.hidden = !match;
+        if (match) shown++;
+      }
+      for (const section of home.querySelectorAll<HTMLElement>('.conv-start__group')) {
+        section.hidden = !section.querySelector('[data-start]:not([hidden])');
+      }
+      const empty = home.querySelector<HTMLElement>('.conv-start__none');
+      if (empty) {
+        empty.hidden = shown > 0;
+        empty.textContent = shown ? '' : `"${text.trim()}" 에 맞는 도구가 없습니다. 다른 말로 찾아보세요 — 예: 합치기, 금액, 도장.`;
+      }
+    },
+    open: text => { const choice = best(text); if (choice) void select(choice); return Boolean(choice); },
+    pick: id => { const choice = byId.get(id); if (choice) void select(choice); },
+    home: goHome,
+  });
   window.addEventListener('hashchange', fromHash);
   fromHash();
 
   const layout = document.createElement('div');
   layout.className = 'conv-layout';
   layout.append(chooser, stage);
-  root.append(header(), layout, footer());
+  root.append(hero, layout, footer());
 }
 
 /** 목록이 왼쪽에 서지 못하고 위에 쌓이는 폭. converters.css 의 분기와 같은 값이다. */
@@ -292,7 +359,12 @@ function footer(): HTMLElement {
   rights.className = 'conv-footer__rights';
   rights.textContent = '© 2026 미르누리. 모든 권리를 보유합니다.';
 
-  foot.append(promise, rights);
+  const hwp = document.createElement('details');
+  hwp.className = 'conv-intro__more';
+  hwp.innerHTML = `<summary>한글(.hwp) 파일은 어떻게 하나요?</summary>
+    <p><code>.hwp</code>(한글 5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서라 브라우저에서 열지 못합니다.
+    한글이 설치된 PC 에서 <code>desktop/hwp-to-hwpx.ps1</code> 로 HWPX 로 바꾼 뒤 올려 주세요.</p>`;
+  foot.append(promise, hwp, rights);
   void (async () => {
     try {
       const index = new URL('licenses/index.json', new URL(import.meta.env.BASE_URL, location.href));
@@ -354,8 +426,12 @@ function start(open: (choice: Choice) => void): HTMLElement {
   wrap.className = 'conv-start';
   const empty = document.createElement('p');
   empty.className = 'conv-empty';
-  empty.textContent = '하려는 일을 고르세요. 고른 도구만 여기에 열립니다.';
-  wrap.append(empty);
+  empty.textContent = `모든 도구 ${GROUPS.reduce((n, group) => n + group.choices.length, 0)}가지 — 하나를 고르면 바로 열립니다.`;
+  const none = document.createElement('p');
+  none.className = 'conv-start__none';
+  none.setAttribute('role', 'status');
+  none.hidden = true;
+  wrap.append(empty, none);
   for (const group of GROUPS) {
     const section = document.createElement('section');
     section.className = 'conv-start__group';
@@ -417,37 +493,73 @@ function remember(id: string): void {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recall().filter(other => other !== id)].slice(0, RECENT_MAX))); } catch { /* 기억하지 못해도 괜찮다 */ }
 }
 
+/** 첫 화면의 "자주 하는 일". 사무실에서 가장 자주 받는 부탁 순서다. */
+const QUICK: Array<[string, string]> = [
+  ['sheet-edit', '견적서 금액 고치기'],
+  ['docx-edit', '계약서 글자 고치기'],
+  ['pdf', 'PDF 합치기·나누기'],
+  ['pdf-sign', 'PDF에 도장 찍기'],
+  ['vat', '부가세 계산'],
+  ['doc-editor', '새 문서 쓰기'],
+];
+
+interface HeaderHooks {
+  query: (text: string) => void;
+  open: (text: string) => boolean;
+  pick: (id: string) => void;
+  home: () => void;
+}
+
 /**
- * 페이지 머리말.
+ * 페이지 머리말 — 위 띠(이름·약속)와 첫 화면의 큰 찾기 칸.
  *
- * 예전에는 이 변환기가 여러 도구가 든 화면의 **한 탭**이었다. 제목도 틀도 셸이
- * 갖고 있었고, 여기 있던 `<h1>` 은 탭 안의 작은 제목일 뿐이었다. 이제 이
- * 저장소는 변환기만 한다 — 이 머리말이 곧 페이지의 머리말이라 제목을 페이지
- * 제목으로 세우고, 무엇을 하는 곳인지 한 줄로 먼저 적는다.
- *
- * 약속(파일이 나가지 않는다)을 맨 위에 눈에 띄게 두는 이유는, 그것이 이 도구를
- * 고르는 이유이기 때문이다. 규격서나 견적서를 올리려는 사람이 가장 먼저 묻는 것을
- * 찾아 읽게 만들지 않는다.
+ * "무엇을 하려는가"를 먼저 묻는다. 서른 가지 도구 이름을 읽고 고르게 하지 않고, 하려는 일을
+ * 치면 맞는 도구가 열린다. 도구를 열면 큰 칸은 접히고 위 띠만 남는다(CSS: data-view).
+ * 약속(파일이 나가지 않는다)은 위 띠에 늘 보이게 둔다 — 이 도구를 고르는 이유다.
  */
-function header(): HTMLElement {
-  const section = document.createElement('section');
+function header(hooks: HeaderHooks): HTMLElement {
+  const section = document.createElement('header');
   section.className = 'conv-intro';
   section.innerHTML = `
-    <h1>변환기</h1>
-    <p class="conv-intro__lede">
-      문서·PDF·이미지를 바꾸고, Word·엑셀 문서를 고치고, 사무 계산과 파일 손질까지 한자리에서 합니다.
-    </p>
-    <p class="conv-intro__promise">
-      <strong>고른 파일은 이 컴퓨터를 벗어나지 않습니다.</strong>
-      모든 변환이 브라우저 안에서 끝나며, 어디로도 올려 보내지 않습니다.
-    </p>
-    <details class="conv-intro__more">
-      <summary>한글(.hwp) 파일은 어떻게 하나요?</summary>
-      <p>
-        <code>.hwp</code>(한글 5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서라 브라우저에서 열지 못합니다.
-        한글이 설치된 PC 에서 <code>desktop/hwp-to-hwpx.ps1</code> 로 HWPX 로 바꾼 뒤 올려 주세요.
-      </p>
-    </details>
+    <div class="conv-topbar">
+      <h1 class="conv-brand-title">
+        <button type="button" class="conv-brand" data-action="home" aria-label="변환기 첫 화면, 모든 도구 보기">
+          <span class="conv-brand__mark" aria-hidden="true"></span>
+          <span class="conv-brand__name">변환기</span>
+        </button>
+      </h1>
+      <p class="conv-intro__promise"><strong class="conv-intro__promise-full">고른 파일은 이 컴퓨터를 벗어나지 않습니다.</strong><strong class="conv-intro__promise-short" aria-hidden="true">파일은 기기 밖으로 나가지 않아요</strong>
+        <span class="conv-intro__promise-more">모든 일이 브라우저 안에서 끝나며, 어디로도 올려 보내지 않습니다.</span></p>
+    </div>
+    <div class="conv-hero">
+      <p class="conv-hero__title">사무업무에 필요한 모든 것을, 간단하게.</p>
+      <p class="conv-intro__lede">견적서 금액 고치기부터 계약서 수정, PDF 정리, 부가세 계산까지. 설치도 가입도 없이 바로 씁니다.</p>
+      <form class="conv-hero__search" role="search">
+        <input type="search" id="conv-home-search" autocomplete="off" aria-label="할 일 찾기"
+          placeholder="무엇을 할까요? 예: 견적서 금액, PDF 합치기, 도장" />
+        <button type="submit">열기</button>
+      </form>
+      <p class="conv-hero__miss" role="status"></p>
+      <div class="conv-quick" role="group" aria-label="자주 하는 일">
+        ${QUICK.map(([id, label]) => `<button type="button" class="conv-quick__item" data-quick="${id}">${label}</button>`).join('')}
+      </div>
+    </div>
   `;
+  const input = section.querySelector<HTMLInputElement>('#conv-home-search')!;
+  const miss = section.querySelector<HTMLElement>('.conv-hero__miss')!;
+  input.addEventListener('input', () => { miss.textContent = ''; hooks.query(input.value); });
+  input.addEventListener('keydown', event => { if (event.key === 'Escape' && input.value) { input.value = ''; hooks.query(''); } });
+  section.querySelector('form')!.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!input.value.trim()) { input.focus(); return; }
+    const opened = hooks.open(input.value);
+    miss.textContent = opened ? '' : `"${input.value.trim()}" 에 맞는 도구가 없습니다.`;
+    // 연 뒤에는 찾던 말을 비운다 — 남겨 두면 옆 목록이 그 말로 걸러진 채 남아 다른 도구가 안 보인다.
+    if (opened) { input.value = ''; hooks.query(''); }
+  });
+  for (const button of section.querySelectorAll<HTMLButtonElement>('[data-quick]')) {
+    button.addEventListener('click', () => { input.value = ''; hooks.query(''); hooks.pick(button.dataset['quick']!); });
+  }
+  section.querySelector('[data-action="home"]')!.addEventListener('click', () => hooks.home());
   return section;
 }

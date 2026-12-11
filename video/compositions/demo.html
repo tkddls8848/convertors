@@ -1,0 +1,65 @@
+<template>
+  <style>
+    @font-face { font-family: "Pretendard"; src: url("assets/fonts/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
+    @font-face { font-family: "Pretendard"; src: url("assets/fonts/Pretendard-ExtraBold.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #141a29; font-family: "Pretendard", sans-serif; }
+    .demo-cam { position: absolute; inset: 0; }
+    .demo-cam video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    /* 설명 띠 = 화면 위에 놓인 흰 종이 쪽지. 화면을 어둡게 하지 않는다. */
+    .demo-slip {
+      position: absolute; left: 96px; bottom: 96px; z-index: 10;
+      padding: 22px 34px; font-size: 46px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;
+      color: #1a2133; background: #ffffff; border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(10, 14, 25, 0.45);
+    }
+  </style>
+  <div id="root" data-composition-id="demo" data-width="1920" data-height="1080">
+    <div id="demo-cam1" class="demo-cam">
+      <video id="demo-v1" class="clip" src="assets/screen.mp4" muted playsinline data-start="0" data-duration="4.4" data-media-start="0.66" data-track-index="0"></video>
+    </div>
+    <div id="demo-cam2" class="demo-cam">
+      <video id="demo-v2" class="clip" src="assets/screen.mp4" muted playsinline data-start="4.4" data-duration="7.15" data-media-start="6.05" data-track-index="0"></video>
+    </div>
+    <div id="demo-cam3" class="demo-cam">
+      <video id="demo-v3" class="clip" src="assets/screen.mp4" muted playsinline data-start="11.55" data-duration="6.65" data-media-start="19.0" data-playback-rate="1.4" data-track-index="0"></video>
+    </div>
+    <div id="demo-cam4" class="demo-cam">
+      <video id="demo-v4" class="clip" src="assets/screen.mp4" muted playsinline data-start="18.2" data-duration="3.85" data-media-start="32.3" data-playback-rate="1.25" data-track-index="0"></video>
+    </div>
+
+    <p id="demo-c1" class="demo-slip clip" data-start="5.0" data-duration="2.9" data-track-index="1" data-var-text="cap1">견적서 수량만 고치면</p>
+    <p id="demo-c2" class="demo-slip clip" data-start="7.95" data-duration="3.4" data-track-index="1" data-var-text="cap2">합계까지 다시 계산</p>
+    <p id="demo-c3" class="demo-slip clip" data-start="12.1" data-duration="5.8" data-track-index="1" data-var-text="cap3">계약서 날짜는, 찾아서 한 번에</p>
+    <p id="demo-c4" class="demo-slip clip" data-start="18.6" data-duration="3.4" data-track-index="1" data-var-text="cap4">부가세는 금액만 넣으면</p>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const cam = (id, x, y) => tl.set(id, { transformOrigin: `${x}px ${y}px`, scale: 1 }, 0);
+
+    // 1. 첫 화면 → 찾기 칸에 "견적서 금액" → Enter (찾기 칸으로 밀었다가, 도구가 열리면 빠진다)
+    cam("#demo-cam1", 710, 561);
+    tl.to("#demo-cam1", { scale: 1.4, duration: 0.55, ease: "sine.inOut" }, 1.4);
+    tl.to("#demo-cam1", { scale: 1, duration: 0.5, ease: "sine.inOut" }, 3.35);
+
+    // 2. 엑셀 편집 — 표로 밀어 수량·금액·합계가 바뀌는 것을 보이고, 빠지며 저장
+    cam("#demo-cam2", 923, 700);
+    tl.to("#demo-cam2", { scale: 1.5, duration: 0.6, ease: "sine.inOut" }, 5.55);
+    tl.to("#demo-cam2", { scale: 1, duration: 0.55, ease: "sine.inOut" }, 9.65);
+
+    // 3. Word 편집 — 찾을 말·바꿀 말로 밀었다가, 바뀐 문단으로 옮기고, 빠지며 저장
+    cam("#demo-cam3", 840, 678);
+    tl.to("#demo-cam3", { scale: 1.4, duration: 0.5, ease: "sine.inOut" }, 12.55);
+    tl.to("#demo-cam3", { transformOrigin: "1146px 593px", scale: 1.35, duration: 0.6, ease: "sine.inOut" }, 15.55);
+    tl.to("#demo-cam3", { scale: 1, duration: 0.5, ease: "sine.inOut" }, 17.15);
+
+    // 4. 부가세 — 금액을 치면 공급가액·세액·합계·한글이 나온다. 결과로 민다.
+    cam("#demo-cam4", 1147, 800);
+    tl.to("#demo-cam4", { scale: 1.3, duration: 0.55, ease: "sine.inOut" }, 20.0);
+
+    // 쪽지: 왼쪽에서 종이처럼 밀려 들어와 멈춘다(읽는 동안 움직이지 않는다).
+    for (const [id, at] of [["#demo-c1", 5.0], ["#demo-c2", 7.95], ["#demo-c3", 12.1], ["#demo-c4", 18.6]]) {
+      tl.fromTo(id, { x: -60, rotation: -1.5 }, { x: 0, rotation: 0, duration: 0.45, ease: "power3.out" }, at);
+    }
+    window.__timelines["demo"] = tl;
+  </script>
+</template>

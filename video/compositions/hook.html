@@ -1,0 +1,43 @@
+<template>
+  <style>
+    @font-face { font-family: "Pretendard"; src: url("assets/fonts/pretendard.ttf") format("truetype"); font-weight: 400; }
+    @font-face { font-family: "Pretendard"; src: url("assets/fonts/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; }
+    @font-face { font-family: "Pretendard"; src: url("assets/fonts/Pretendard-ExtraBold.woff2") format("woff2"); font-weight: 800; }
+    #root { position: absolute; inset: 0; font-family: "Pretendard", sans-serif; }
+    #hook-paper {
+      position: absolute; inset: 0; background: #ffffff; color: #1a2133;
+      box-shadow: 0 30px 60px rgba(10, 14, 25, 0.45);
+    }
+    #hook-time { position: absolute; left: 200px; top: 120px; font-size: 42px; font-weight: 600; color: #5e6880; }
+    #hook-from { position: absolute; left: 200px; top: 220px; font-size: 48px; font-weight: 600; color: #1a2133; }
+    #hook-bubble {
+      position: absolute; left: 200px; top: 300px; max-width: 1500px;
+      padding: 48px 64px; font-size: 80px; font-weight: 600; line-height: 1.32; letter-spacing: -0.02em;
+      background: #eef1f6; border-radius: 12px 48px 48px 48px;
+    }
+    .hook-line {
+      position: absolute; left: 200px; top: 780px; font-size: 116px; font-weight: 800; letter-spacing: -0.025em; color: #1a2133;
+    }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hook-paper">
+      <p id="hook-time" data-var-text="hookTime">오후 5:40</p>
+      <p id="hook-from">팀장님</p>
+      <p id="hook-bubble">견적서 수량 바뀌었어요.<br />6시 전에 다시 보내 줄 수 있죠?</p>
+      <p id="hook-line1" class="hook-line">이 PC엔 엑셀이 없다.</p>
+      <p id="hook-line2" class="hook-line">설치할 시간도 없다.</p>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // 0프레임부터 말풍선이 읽힌다(썸네일). 살짝 내려앉기만 한다.
+    tl.fromTo("#hook-bubble", { scale: 0.97, y: 14, transformOrigin: "0% 0%" }, { scale: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0);
+    // 막힘: 한 줄씩 찍힌다(왼쪽에서 오른쪽으로 잉크가 드러남), 다음 줄이 앞 줄을 바꿔 쓴다.
+    tl.fromTo("#hook-line1", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.36, ease: "power3.out" }, 1.5);
+    tl.to("#hook-line1", { opacity: 0, duration: 0.12, ease: "power2.in" }, 2.95);
+    tl.fromTo("#hook-line2", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.36, ease: "power3.out" }, 3.03);
+    // 종이가 들린다 — 아래에 실제 화면이 있다.
+    tl.fromTo("#hook-paper", { y: 0, rotation: 0 }, { y: -1180, rotation: -2.5, duration: 0.5, ease: "power3.in" }, 4.53);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

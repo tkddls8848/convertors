@@ -6,18 +6,23 @@
  */
 
 :root {
-  /* 다크 한 가지만 쓴다. 밝은 화면으로 되돌아가지 않는다. */
+  /* 다크 한 가지만 쓴다. 밝은 화면으로 되돌아가지 않는다.
+     바탕은 잉크빛 남색 "책상", 문서와 큰 찾기 칸만 흰 "종이"다. 강조는 볼펜 파랑 하나. */
   color-scheme: dark;
-  --bg: #12141a;
-  --surface: #1b1f27;
-  --text: #e7eaf0;
-  --muted: #99a1b3;
-  --line: #2f3542;
-  --accent: #7aa2f7;
-  --accent-text: #10131a;
+  --bg: #141a29;
+  --surface: #1c2335;
+  --surface-2: #232b40;
+  --text: #eef1f7;
+  --muted: #a0aac0;
+  --line: #2e3850;
+  --accent: #8fb0ff;
+  --accent-text: #0f1626;
+  --paper: #ffffff;
+  --paper-ink: #1a2133;
   --danger: #ff8f85;
-  --danger-bg: #3a1f1d;
-  --ok: #6fcf97;
+  --danger-bg: #3a1f22;
+  --ok: #74d39e;
+  --radius: 12px;
   accent-color: var(--accent);
 }
 
@@ -29,7 +34,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.6 "Malgun Gothic", "맑은 고딕", system-ui, -apple-system, sans-serif;
+  font: 16px/1.6 "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
 }
 
 /* 바깥 틀은 넓게 둔다. 안에서 읽기 좋은 너비로 좁히는 것은 .converters 가 한다. */

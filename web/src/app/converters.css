@@ -972,3 +972,139 @@
   html.doc-printing .doc-editor-paper { max-height: none; overflow: visible; background: none; }
   @page { size: A4; margin: 20mm; }
 }
+
+/* =============================================================================
+   시연판 다듬기 — "사무업무에 필요한 모든 것을, 간단하게"
+   책상(잉크빛 남색) 위에 종이(흰색)를 놓는다. 흰 것은 셋뿐이다: 첫 화면의 큰 찾기 칸,
+   그리고 편집기 속 문서. 나머지는 조용히 둔다.
+   ========================================================================== */
+
+/* 위 띠 — 이름과 약속. 도구를 열어도 남는다. */
+.converters .conv-intro { max-width: none; margin: 0 0 1.5rem; }
+.conv-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.25rem 0 1rem; border-bottom: 1px solid var(--line);
+}
+.conv-brand {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  padding: 0.25rem 0.4rem 0.25rem 0.25rem; margin-left: -0.25rem;
+  font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em;
+  color: var(--text); background: none; border: 0; border-radius: 10px;
+}
+.conv-brand:hover { background: var(--surface); }
+.conv-brand__mark { width: 1.9rem; height: 1.9rem; border-radius: 8px; background: url('/favicon.svg') center / contain no-repeat; }
+.converters .conv-intro__promise {
+  margin: 0; padding: 0.35rem 0.8rem 0.35rem 1.7rem; position: relative;
+  font-size: 0.85rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 999px;
+}
+.converters .conv-intro__promise::before {
+  content: ''; position: absolute; left: 0.75rem; top: 50%; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem;
+  border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent);
+}
+.converters .conv-intro__promise strong { color: var(--text); font-weight: 600; }
+@media (max-width: 70rem) { .conv-intro__promise-more { display: none; } }
+@media (max-width: 34rem) { .converters .conv-intro__promise { font-size: 0.78rem; } }
+
+/* 첫 화면의 머리 — 하려는 일을 먼저 묻는다. 도구를 열면 접는다. */
+.conv-hero { padding: clamp(2rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 2.5rem); max-width: 50rem; }
+.conv-brand-title { margin: 0; font-size: inherit; line-height: 1; }
+.conv-hero .conv-hero__title {
+  color: var(--text);
+  margin: 0 0 0.9rem;
+  font-size: clamp(2rem, 1.2rem + 3.4vw, 3.6rem); line-height: 1.18; font-weight: 800; letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.converters .conv-hero .conv-intro__lede { margin: 0 0 1.75rem; max-width: 36rem; font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem); color: var(--muted); }
+.converters[data-view='tool'] .conv-hero { display: none; }
+.converters[data-view='tool'] .conv-intro { margin-bottom: 1.25rem; }
+
+/* 큰 찾기 칸 = 흰 종이 한 장. 이 화면에서 단 하나 큰 소리를 내는 것. */
+.conv-hero__search {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  background: var(--paper); border-radius: 16px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+.conv-hero__search:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent), 0 18px 40px -18px rgba(0, 0, 0, 0.7); }
+.conv-hero__search input {
+  flex: 1; min-width: 0; padding: 0.75rem 0; font: inherit; font-size: clamp(1.05rem, 1rem + 0.4vw, 1.25rem);
+  color: var(--paper-ink); background: transparent; border: 0; outline: none;
+}
+.conv-hero__search input::placeholder { color: #7a8299; }
+.conv-hero__search input::-webkit-search-cancel-button { cursor: pointer; }
+.converters .conv-hero__search button {
+  padding: 0.8rem 1.4rem; font-size: 1rem; font-weight: 700;
+  color: #fff; background: var(--paper-ink); border: 0; border-radius: 11px;
+}
+.converters .conv-hero__search button:hover { background: #2b3550; }
+.converters .conv-hero__search :focus-visible { outline: none; }
+.conv-hero__miss { min-height: 1.4rem; margin: 0.5rem 0 0; color: var(--danger); font-size: 0.92rem; }
+.conv-hero__miss:empty { min-height: 0.75rem; }
+
+.conv-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.conv-quick__item {
+  padding: 0.5rem 0.95rem; font-size: 0.93rem; font-weight: 600;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+}
+.conv-quick__item:hover { border-color: var(--accent); background: var(--surface-2); }
+
+/* 모든 도구 목록 — 똑같은 카드 더미 대신, 갈래별로 얇은 줄로 나눈 목록. */
+.converters .conv-start { gap: 2rem; }
+.converters .conv-start .conv-empty { padding: 0; text-align: left; color: var(--muted); background: none; border: 0; }
+.conv-start__none { margin: 0; color: var(--danger); }
+.converters .conv-start__title {
+  display: flex; align-items: baseline; gap: 0.5rem;
+  margin: 0 0 0.25rem; padding-bottom: 0.5rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.converters .conv-start__grid { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; }
+.converters .conv-start-card {
+  flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 0.15rem 0.6rem;
+  padding: 0.8rem 0.5rem; margin: 0 -0.5rem;
+  background: none; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px;
+  transition: background-color 0.12s;
+}
+.converters .conv-start-card:hover { transform: none; background: var(--surface); }
+.converters .conv-start-card__title { font-weight: 700; }
+.converters .conv-start-card__summary { flex-basis: 100%; }
+
+/* 왼쪽 목록 — 첫 화면에서는 큰 찾기 칸이 그 일을 하므로 목록 위 찾기 칸을 숨긴다. */
+.converters[data-view='home'] .conv-choices .conv-search { display: none; }
+.converters .conv-choices__title { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+@media (min-width: 56.01rem) {
+  .converters .conv-layout { grid-template-columns: minmax(13rem, 15.5rem) minmax(0, 1fr); gap: 2rem; }
+  .converters .conv-choices { top: 0.75rem; max-height: calc(100vh - 1.5rem); border-right: 0; padding-right: 0; }
+  .converters .conv-choices .conv-choice { padding: 0.45rem 0.65rem; }
+  .converters .conv-choices .conv-choice:hover { background: var(--surface); }
+  .converters .conv-choices .conv-choice[aria-pressed='true'] { border-color: transparent; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+}
+
+/* 도구 칸 — 종이가 아니라 책상 위의 받침. 제목을 크게, 설명은 읽기 좋은 폭으로. */
+.converters .conv-tool { padding: clamp(1.1rem, 2.5vw, 1.75rem); border-radius: 16px; background: var(--surface); }
+.converters .conv-tool h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+.converters .conv-tool h2:focus { outline: none; }
+.converters .conv-tool > .conv-note:first-of-type { max-width: 46rem; font-size: 0.98rem; line-height: 1.65; }
+.converters .conv-drop { border-radius: 14px; border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.converters .conv-download { color: var(--accent-text); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.converters .conv-download:hover:not(:disabled) { filter: brightness(1.08); }
+.conv-kit button:not(.conv-download):hover:not(:disabled) { border-color: var(--accent); }
+
+.converters .conv-footer { max-width: none; margin-top: 3rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.5rem; }
+.converters .conv-footer > p { margin: 0; }
+.converters .conv-footer > details { flex-basis: 100%; }
+.conv-intro__promise-short { display: none; }
+@media (max-width: 34rem) {
+  .conv-intro__promise-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .conv-intro__promise-short { display: inline; }
+}
+
+/* 파일을 연 뒤에는 고르기 칸을 한 줄로 줄인다 — 표·문서가 첫 화면 위로 올라오게. 다른 파일은 그대로 끌어다 놓거나 고른다. */
+.conv-sheet-edit:has(.sheet-edit-grid-wrap:not([hidden])) .conv-drop,
+.conv-docx-edit:has(.docx-edit-doc:not([hidden])) .conv-drop,
+.conv-sheet-editor:has(.sheet-editor-host:not([hidden])) .conv-drop {
+  display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+  padding: 0.6rem 1rem; background-image: none;
+}
+.conv-sheet-edit:has(.sheet-edit-grid-wrap:not([hidden])) .conv-drop input,
+.conv-docx-edit:has(.docx-edit-doc:not([hidden])) .conv-drop input,
+.conv-sheet-editor:has(.sheet-editor-host:not([hidden])) .conv-drop input { margin: 0; }

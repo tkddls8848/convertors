@@ -29,8 +29,8 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(new URL('../package.json', import.meta.url));
 const { chromium } = require('playwright');
 
-const BG = '#12141a';      // styles.css --bg
-const ACCENT = '#7aa2f7';  // styles.css --accent
+const BG = '#141a29';      // styles.css --bg
+const ACCENT = '#8fb0ff';  // styles.css --accent
 
 /**
  * 표시. **변환**을 뜻하는 순수 도형 — 접힌 모서리로 문서를 말하고, 오른쪽
