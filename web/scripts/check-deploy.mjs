@@ -206,8 +206,16 @@ try {
   // 고르기 전에는 도구가 하나도 서 있지 않다.
   assert.equal(await page.locator('.conv-tool').count(), 0);
 
+  /** 도구를 고른다. 갈래는 접혀 있으므로 그 도구가 든 갈래를 먼저 펼친다. */
+  const choose = async id => {
+    const choice = page.locator(`.conv-choice[data-choice="${id}"]`);
+    const group = page.locator('.conv-group', { has: choice }).locator('.conv-group__toggle');
+    if (await group.getAttribute('aria-expanded') === 'false') await group.click();
+    await choice.click();
+  };
+
   // 문서 변환 — 늦게 받아 오는 청크가 CSP 아래에서 실제로 돌아야 한다.
-  await page.locator('[data-choice="document"]').click();
+  await choose('document');
   await page.locator('#conv-document-file').setInputFiles({
     name: '한글.md',
     mimeType: 'text/markdown',
@@ -228,14 +236,14 @@ try {
   assert.match(strFromU8(hwpx['Contents/section0.xml']), /본문 한글/, 'HWPX 안에 본문이 없다');
 
   // PDF — pdfjs 가 wasm 과 /pdf-assets 를 CSP 아래에서 읽을 수 있어야 한다.
-  await page.locator('[data-choice="pdf"]').click();
+  await choose('pdf');
   await page.locator('#conv-pdf-file').waitFor();
 
   // PDF 글자 지우기 — PDFium 일꾼이 이 사이트의 wasm 을 CSP 아래에서 받아 돌아야 한다.
   // 패키지 기본값(CDN)으로 새면 아래 '바깥으로 나간 요청' 이 잡는다.
   const sample = await PDFDocument.create();
   sample.addPage([400, 300]).drawText('ERASE ME', { x: 40, y: 200, size: 18 });
-  await page.locator('[data-choice="pdf-edit"]').click();
+  await choose('pdf-edit');
   await page.locator('#conv-edit-file').setInputFiles({ name: 'erase.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await sample.save()) });
   await page.locator('.conv-pdf-edit .edit-span').first().click();
   await page.locator('.conv-pdf-edit .edit-erase').click();

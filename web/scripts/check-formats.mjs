@@ -14,7 +14,14 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', r => { if (/^https?:/.test(r.url()) && !r.url().startsWith(base + '/')) external.push(r.url()); });
   await page.goto(`${base}/#converters`);
-  await page.locator('[data-choice="document"]').click();
+  /** 도구를 고른다. 갈래는 접혀 있으므로 그 도구가 든 갈래를 먼저 펼친다. */
+  const choose = async id => {
+    const choice = page.locator(`.conv-choice[data-choice="${id}"]`);
+    const group = page.locator('.conv-group', { has: choice }).locator('.conv-group__toggle');
+    if (await group.getAttribute('aria-expanded') === 'false') await group.click();
+    await choice.click();
+  };
+  await choose('document');
   await page.locator('#conv-document-file').setInputFiles({ name: '한글.md', mimeType: 'text/markdown', buffer: Buffer.from('# 제목\n\n본문 한글\n\n| 품목 | 수량 |\n| --- | --- |\n| 연필 | 3 |') });
   const download = async () => {
     const link = page.locator('.format-outputs a').last();
@@ -35,7 +42,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.conv-document .conv-status').dataset.tone === 'ok');
   assert.match((await download()).toString('utf8'), /Extract this text/);
   assert.match(await page.locator('.format-notes').innerText(), /2쪽에는/);
-  await page.locator('[data-choice="spreadsheet"]').click();
+  await choose('spreadsheet');
   const book = XLSX.utils.book_new();
   for (const name of ['한글', 'Sheet2']) XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['이름', '값'], ['테스트', 3]]), name);
   await page.locator('#conv-spreadsheet-file').setInputFiles({ name: 'sample.xlsx', mimeType: 'application/octet-stream', buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) });
