@@ -367,7 +367,20 @@ try {
   await page.getByRole('button', { name: '초기화', exact: true }).click();
 
   await page.setViewportSize({ width: 375, height: 812 });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // 가로로 넘치면 무엇이 넘쳤는지까지 적는다. 창 크기를 바꾼 직후에는 배치가 아직 옛 폭일 수 있어
+  // 3초까지 기다린다 — 진짜 넘침은 기다려도 사라지지 않는다.
+  const measure = () => page.evaluate(() => ({
+    inner: innerWidth,
+    scroll: document.documentElement.scrollWidth,
+    wide: [...document.querySelectorAll('body *')].map(e => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.width && r.right > innerWidth + 0.5)
+      .slice(0, 12).map(({ e, r }) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}.${String(e.getAttribute('class') ?? '').replaceAll(' ', '.')} 오른쪽 ${Math.round(r.right)}`),
+  }));
+  const first = await measure();
+  let now = first;
+  for (let i = 0; i < 30 && now.scroll > now.inner; i++) { await page.waitForTimeout(100); now = await measure(); }
+  if (first.scroll > first.inner) console.log(`폭을 줄인 직후: ${JSON.stringify(first)}`);
+  assert.ok(now.scroll <= now.inner, `좁은 화면에서 가로로 넘칩니다: ${JSON.stringify(now)}`);
   // 좁은 화면 — 골라 둔 상태라 목록은 한 줄로 접혀 있다. 펼쳐 다른 도구를 고르면 다시 접히고 도구가 화면에 온다.
   const toggle = page.locator('.conv-choices__toggle');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
