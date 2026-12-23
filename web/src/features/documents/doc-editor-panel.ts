@@ -55,7 +55,7 @@ export function docEditorTool(): HTMLElement {
       .docx 를 열어 고치거나 새로 쓰고, .docx 로 저장하거나 인쇄·PDF 로 냅니다. 파일은 이 기기를 벗어나지 않습니다. 30MB까지.</p>
     <details class="conv-more"><summary>알아 둘 것</summary>
       <ul class="conv-notes">
-        <li>.docx 를 열면 <strong>내용과 짜임</strong>(제목·굵게·목록·표·그림·링크)만 옮겨 옵니다. 글꼴·색·정렬·머리글·바닥글·쪽 설정은 빠집니다.
+        <li>.docx 를 열면 <strong>내용과 짜임</strong>(제목·굵게·목록·표·그림·링크)만 옮겨 옵니다. 글꼴·색·정렬·머리글·바닥글·쪽 설정은 빠지고, 탭은 띄어쓰기로 바뀝니다.
           회사 양식을 그대로 두고 몇 글자만 바꿀 문서는 <strong>Word 편집</strong>(제자리 고치기)을 쓰세요.</li>
         <li>저장한 .docx 는 A4, 여백 2.54cm, 맑은 고딕 10.5pt 로 나갑니다.</li>
         <li>옛 Word 형식(.doc)은 열지 못합니다.</li>
