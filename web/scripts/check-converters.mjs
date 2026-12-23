@@ -376,10 +376,10 @@ try {
       .filter(({ r }) => r.width && r.right > innerWidth + 0.5)
       .slice(0, 12).map(({ e, r }) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}.${String(e.getAttribute('class') ?? '').replaceAll(' ', '.')} 오른쪽 ${Math.round(r.right)}`),
   }));
-  const first = await measure();
-  let now = first;
+  const atOnce = await measure();
+  let now = atOnce;
   for (let i = 0; i < 30 && now.scroll > now.inner; i++) { await page.waitForTimeout(100); now = await measure(); }
-  if (first.scroll > first.inner) console.log(`폭을 줄인 직후: ${JSON.stringify(first)}`);
+  if (atOnce.scroll > atOnce.inner) console.log(`폭을 줄인 직후: ${JSON.stringify(atOnce)}`);
   assert.ok(now.scroll <= now.inner, `좁은 화면에서 가로로 넘칩니다: ${JSON.stringify(now)}`);
   // 좁은 화면 — 골라 둔 상태라 목록은 한 줄로 접혀 있다. 펼쳐 다른 도구를 고르면 다시 접히고 도구가 화면에 온다.
   const toggle = page.locator('.conv-choices__toggle');
