@@ -196,7 +196,9 @@ export default defineConfig({
       for (const [name, path] of pdfAssets) this.emitFile({ type: 'asset', fileName: name.slice(1), source: readFileSync(path) });
     },
   }, siteUrl()],
-  optimizeDeps: { exclude: ['pdfjs-dist'], include: ['xlsx', 'xlsx/dist/cpexcel.full.mjs'] },
+  // 일꾼(worker) 안에서만 쓰는 것은 개발 서버가 시작할 때 찾지 못한다. 처음 쓰는 순간 발견해 묶고는
+  // 페이지를 새로고침하므로 올려 둔 파일이 사라진다 — 캐시가 빈 CI 는 그때마다 실패했다. 미리 적어 둔다.
+  optimizeDeps: { exclude: ['pdfjs-dist'], include: ['xlsx', 'xlsx/dist/cpexcel.full.mjs', '@embedpdf/pdfium'] },
   resolve: {
     alias: {
       'pdf-lib': at('./node_modules/pdf-lib/es/index.js'),
