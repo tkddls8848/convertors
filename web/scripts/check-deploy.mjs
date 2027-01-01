@@ -203,6 +203,10 @@ try {
   await page.locator('.conv-intro h1').waitFor();
   const tools = await page.locator('.conv-choice').count();
   assert.ok(tools >= 20, `도구가 ${tools}개뿐이다`);
+  // 오픈소스 고지 — 실린 것을 화면에서 볼 수 있어야 한다. 파일만 있고 목록이 안 뜬 채 배포된 적이 있다.
+  await page.waitForFunction(() => document.querySelector('.conv-footer')?.dataset.licensesLoaded === 'true');
+  const notices = await page.locator('.conv-licenses a').count();
+  assert.ok(notices > 50, `오픈소스 고지가 ${notices}개뿐이다`);
   // 고르기 전에는 도구가 하나도 서 있지 않다.
   assert.equal(await page.locator('.conv-tool').count(), 0);
 
@@ -234,6 +238,15 @@ try {
   await (await pending).saveAs(path);
   const hwpx = unzipSync(new Uint8Array(await readFile(path)));
   assert.match(strFromU8(hwpx['Contents/section0.xml']), /본문 한글/, 'HWPX 안에 본문이 없다');
+
+  // 한글 파일 — 11MB 엔진(wasm)이 일꾼 안에서 CSP 아래 실제로 돌아야 한다.
+  await choose('hwp');
+  await page.locator('#hwp-file').setInputFiles({ name: '결과.hwpx', mimeType: 'application/octet-stream', buffer: await readFile(path) });
+  await page.waitForFunction(() => document.querySelector('.conv-hwp .conv-status')?.dataset.tone === 'ok' && document.querySelector('.hwp-view img')?.naturalWidth > 0, null, { timeout: 60_000 });
+
+  // 워드처럼 편집 — 편집기가 끼워 넣는 스타일이 CSP 에 막히지 않아야 한다(막히면 아래 violations 가 잡는다).
+  await choose('doc-editor');
+  await page.locator('.doc-editor-page .ProseMirror').waitFor();
 
   // PDF — pdfjs 가 wasm 과 /pdf-assets 를 CSP 아래에서 읽을 수 있어야 한다.
   await choose('pdf');

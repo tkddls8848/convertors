@@ -359,11 +359,9 @@ function footer(): HTMLElement {
   rights.className = 'conv-footer__rights';
   rights.textContent = '© 2026 미르누리. 모든 권리를 보유합니다.';
 
-  const hwp = document.createElement('details');
+  const hwp = document.createElement('p');
   hwp.className = 'conv-intro__more';
-  hwp.innerHTML = `<summary>한글(.hwp) 파일은 어떻게 하나요?</summary>
-    <p><code>.hwp</code>(한글 5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서라 브라우저에서 열지 못합니다.
-    한글이 설치된 PC 에서 <code>desktop/hwp-to-hwpx.ps1</code> 로 HWPX 로 바꾼 뒤 올려 주세요.</p>`;
+  hwp.innerHTML = '한글(.hwp) 파일은 <a href="#hwp">한글 파일 열기·변환</a>에서 열 수 있습니다.';
   foot.append(promise, hwp, rights);
   void (async () => {
     try {
@@ -379,10 +377,12 @@ function footer(): HTMLElement {
       for (const item of entries) {
         if (!item || typeof item !== 'object') return;
         const { name, version, license, file } = item as Record<string, unknown>;
-        if (![name, license, file].every(value => typeof value === 'string' && value.trim()) || typeof version !== 'string') return;
+        if (![name, file].every(value => typeof value === 'string' && value.trim())) return;
         const url = new URL(file as string, index);
         if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) return;
-        rows.push({ name: name as string, version: version.trim() || '판본 미상', license: license as string, url });
+        rows.push({ name: name as string, version: typeof version === 'string' && version.trim() || '판본 미상',
+          // 라이선스 이름 하나를 모른다고 나머지 고지까지 숨기지 않는다. 원문은 링크에 있다.
+          license: typeof license === 'string' && license.trim() || '원문 참고', url });
       }
       const details = document.createElement('details');
       details.className = 'conv-licenses';
@@ -500,6 +500,7 @@ const QUICK: Array<[string, string]> = [
   ['pdf', 'PDF 합치기·나누기'],
   ['pdf-sign', 'PDF에 도장 찍기'],
   ['vat', '부가세 계산'],
+  ['hwp', '한글 파일 열기'],
   ['doc-editor', '새 문서 쓰기'],
 ];
 

@@ -37,7 +37,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +50,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --prefix web
+      # 패키지 서버가 느려지면 설치만 29분이 걸려 시간 제한에 걸린 적이 있다. 멈춘 연결을 빨리 끊고 다시 받는다.
+      - run: printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/99-ci-retry
       - run: npx --prefix web playwright install --with-deps ${{ matrix.browser }}
       # 글꼴을 받지 못해도 기본 라틴 글꼴로 물러나는 흐름을 검사한다.
       - run: python3 web/scripts/fetch_fonts.py || true

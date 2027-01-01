@@ -110,6 +110,8 @@ export function docEditorTool(): HTMLElement {
 
   const editor = new Editor({
     element: page,
+    // 편집기가 <style> 을 끼워 넣으려 하지만 배포본의 CSP(style-src 'self')가 막는다. 같은 규칙을 converters.css 에 둔다.
+    injectCSS: false,
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
       TableKit.configure({ table: { resizable: true } }),

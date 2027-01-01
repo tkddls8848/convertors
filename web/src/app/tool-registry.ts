@@ -18,6 +18,7 @@ export const GROUPS: Group[] = [
   {
     title: '문서 형식 변환',
     choices: [
+      { id: 'hwp', title: '한글 파일 열기·변환', summary: '.hwp·.hwpx 를 한글 없이 보고 HWPX·HWP·Markdown 으로 저장', build: () => import('../features/documents/hwp-panel').then(m => m.hwpTool()) },
       { id: 'document', title: '문서·전자책 변환', summary: 'DOCX·ODT·PDF·EPUB 등의 본문을 10가지 형식으로', build: () => import('../features/documents/format-panel').then(m => m.documentTool()) },
       { id: 'text-hwpx', title: '텍스트·Markdown → HWPX', summary: '붙여 넣은 글과 표를 한글에서 열리는 문서로', build: () => import('../features/documents/text-hwpx-panel').then(m => m.textHwpxTool()) },
       { id: 'hwpx-markdown', title: 'HWPX → Markdown', summary: '한글 문서의 글 순서와 표 구조를 그대로 옮긴다', build: () => import('../features/documents/hwpx-panel').then(m => m.hwpxTool()) },

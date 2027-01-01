@@ -8,7 +8,7 @@
 라이선스가 적용되지 않고 각자의 라이선스가 그대로 적용된다.** 원문은 전부
 [`web/public/licenses/`](web/public/licenses/) 에 함께 배포한다.
 
-구성요소 **166건**. 라이선스별로는 (MIT AND Zlib) 1건, (MIT OR GPL-3.0-or-later) 1건, (알 수 없음) 1건, 0BSD 1건, Apache-2.0 7건, Apache-2.0 + BSD 계열 2건, BSD 1건, BSD 계열 4건, BSD-2-Clause 4건, BSD-3-Clause 1건, BlueOak-1.0.0 1건, CC0-1.0 1건, ISC 8건, MIT 121건, MIT 계열 2건, OFL-1.1 9건, PSF-2.0 1건.
+구성요소 **168건**. 라이선스별로는 (MIT AND Zlib) 1건, (MIT OR GPL-3.0-or-later) 2건, 0BSD 1건, Apache-2.0 7건, Apache-2.0 + BSD 계열 2건, BSD 1건, BSD 계열 4건, BSD-2-Clause 4건, BSD-3-Clause 1건, BlueOak-1.0.0 1건, CC0-1.0 1건, ISC 8건, MIT 122건, MIT 계열 2건, MIT, Apache-2.0, BSD-3-Clause, ISC 외 1건, OFL-1.1 9건, PSF-2.0 1건.
 
 ## ⚠ 카피레프트(GPL 계열)가 섞여 있다
 
@@ -31,7 +31,7 @@
 | @pdf-lib/fontkit | MIT | `node_modules/@pdf-lib/fontkit/README.md 의 라이선스 절` |
 | qrcode-generator | MIT | `node_modules/qrcode-generator/dist/qrcode.mjs 의 머리말 주석` |
 
-## 직접 의존하는 npm 패키지 (20)
+## 직접 의존하는 npm 패키지 (21)
 
 `web/package.json` 의 `dependencies`. 번들에 실려 사용자에게 배포된다.
 
@@ -49,6 +49,7 @@
 | qrcode-generator | 2.0.4 | MIT · 전문 없음 | [`qrcode-generator.LICENSE`](web/public/licenses/qrcode-generator.LICENSE) |
 | react | 19.3.1 | MIT | [`react.LICENSE`](web/public/licenses/react.LICENSE) |
 | react-dom | 19.3.1 | MIT | [`react-dom.LICENSE`](web/public/licenses/react-dom.LICENSE) |
+| @rhwp/core | 0.8.7 | MIT | [`rhwp-core.LICENSE`](web/public/licenses/rhwp-core.LICENSE) |
 | @tiptap/core | 3.35.2 | MIT | [`tiptap-core.LICENSE`](web/public/licenses/tiptap-core.LICENSE) |
 | @tiptap/extension-image | 3.35.2 | MIT | [`tiptap-extension-image.LICENSE`](web/public/licenses/tiptap-extension-image.LICENSE) |
 | @tiptap/extension-table | 3.35.2 | MIT | [`tiptap-extension-table.LICENSE`](web/public/licenses/tiptap-extension-table.LICENSE) |
@@ -190,14 +191,14 @@
 | @xmldom/xmldom | 0.8.15 | MIT | [`xmldom-xmldom.LICENSE`](web/public/licenses/xmldom-xmldom.LICENSE) |
 | zip-stream | 4.1.1 | MIT | [`zip-stream.LICENSE`](web/public/licenses/zip-stream.LICENSE) |
 
-## 패키지가 함께 싣는 제3자 자료 (11)
+## 패키지가 함께 싣는 제3자 자료 (12)
 
 pdfjs-dist 가 대표적이다. cmap·기본 글꼴·wasm·ICC 는 코드가 아니라 런타임이 이름으로 찾아 읽는 자료라 번들러가 손대지 않고 `/pdf-assets/…` 로 그대로 실려 나간다. 각자 제 라이선스가 있다.
 
 | 이름 | 판본 | 라이선스 | 원문 |
 | --- | --- | --- | --- |
 | @embedpdf/pdfium 에 함께 실린 것: LICENSE.pdfium | 2.15.1 | Apache-2.0 + BSD 계열 (원문에서 짐작) | [`embedpdf-pdfium-pdfium.LICENSE`](web/public/licenses/embedpdf-pdfium-pdfium.LICENSE) |
-| jszip 에 함께 실린 것: lib/license_header.js | 3.10.2 | 원문 참조 (원문에서 짐작) | [`jszip-lib-header.js.LICENSE`](web/public/licenses/jszip-lib-header.js.LICENSE) |
+| jszip 에 함께 실린 것: lib/license_header.js | 3.10.2 | (MIT OR GPL-3.0-or-later) | [`jszip-lib-header.js.LICENSE`](web/public/licenses/jszip-lib-header.js.LICENSE) |
 | pdfjs-dist 에 함께 실린 것: cmaps/LICENSE | 6.3.289 | BSD 계열 (원문에서 짐작) | [`pdfjs-dist-cmaps.LICENSE`](web/public/licenses/pdfjs-dist-cmaps.LICENSE) |
 | pdfjs-dist 에 함께 실린 것: iccs/LICENSE | 6.3.289 | CC0-1.0 (원문에서 짐작) | [`pdfjs-dist-iccs.LICENSE`](web/public/licenses/pdfjs-dist-iccs.LICENSE) |
 | pdfjs-dist 에 함께 실린 것: standard_fonts/LICENSE_FOXIT | 6.3.289 | BSD 계열 (원문에서 짐작) | [`pdfjs-dist-standard_fonts-FOXIT.LICENSE`](web/public/licenses/pdfjs-dist-standard_fonts-FOXIT.LICENSE) |
@@ -207,6 +208,7 @@ pdfjs-dist 가 대표적이다. cmap·기본 글꼴·wasm·ICC 는 코드가 아
 | pdfjs-dist 에 함께 실린 것: wasm/LICENSE_PDFJS_OPENJPEG | 6.3.289 | BSD 계열 (원문에서 짐작) | [`pdfjs-dist-wasm-PDFJS_OPENJPEG.LICENSE`](web/public/licenses/pdfjs-dist-wasm-PDFJS_OPENJPEG.LICENSE) |
 | pdfjs-dist 에 함께 실린 것: wasm/LICENSE_PDFJS_QCMS | 6.3.289 | MIT 계열 (원문에서 짐작) | [`pdfjs-dist-wasm-PDFJS_QCMS.LICENSE`](web/public/licenses/pdfjs-dist-wasm-PDFJS_QCMS.LICENSE) |
 | pdfjs-dist 에 함께 실린 것: wasm/LICENSE_QCMS | 6.3.289 | MIT 계열 (원문에서 짐작) | [`pdfjs-dist-wasm-QCMS.LICENSE`](web/public/licenses/pdfjs-dist-wasm-QCMS.LICENSE) |
+| @rhwp/core wasm 에 묶인 제3자 구성요소 목록 | 0.8.7 | MIT, Apache-2.0, BSD-3-Clause, ISC 외 | [`rhwp-core-third-party.LICENSE`](web/public/licenses/rhwp-core-third-party.LICENSE) |
 
 ## 심는 한글 글꼴 (9)
 
