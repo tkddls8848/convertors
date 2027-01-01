@@ -1,5 +1,6 @@
 import { reason } from '../../shared/errors';
 import { revealResult } from '../../shared/kit';
+import { hwpKind, hwpToHwpx } from './hwp';
 import { hwpxToMarkdown, type HwpxResult } from './hwpx';
 const MAX_BYTES = 64 * 1024 * 1024;
 
@@ -15,8 +16,8 @@ export function hwpxTool(): HTMLElement {
       글꼴·색·쪽 배치는 옮기지 않습니다 — 그것은 내용이 아니라 꾸밈입니다.
     </p>
     <label class="conv-drop" for="conv-hwpx-file">
-      <input id="conv-hwpx-file" type="file" accept=".hwpx,application/hwp+zip" />
-      <span>HWPX 파일을 고르거나 여기에 끌어다 놓으세요</span>
+      <input id="conv-hwpx-file" type="file" accept=".hwpx,.hwp,application/hwp+zip" />
+      <span>HWPX·HWP 파일을 고르거나 여기에 끌어다 놓으세요</span>
     </label>
     <div class="conv-results">
     <p class="conv-status" role="status" aria-live="polite"></p>
@@ -52,12 +53,6 @@ export function hwpxTool(): HTMLElement {
 
   const run = async (file: File): Promise<void> => {
     status.dataset['tone'] = '';
-    // .hwp(5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서다. 브라우저에서 확실하게
-    // 읽을 방법이 없어서 시도하지 않고, 무엇을 하면 되는지 알려 준다.
-    if (/\.hwp$/i.test(file.name)) {
-      fail('.hwp 는 브라우저에서 열 수 없습니다. 한글이 설치된 PC에서 desktop/hwp-to-hwpx.ps1 로 HWPX 로 바꾼 뒤 올려 주세요.');
-      return;
-    }
     if (file.size > MAX_BYTES) {
       fail(`파일이 너무 큽니다(${mb(file.size)}). ${mb(MAX_BYTES)}까지 읽습니다.`);
       return;
@@ -65,10 +60,12 @@ export function hwpxTool(): HTMLElement {
 
     status.textContent = `${file.name} 읽는 중…`;
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bytes = new Uint8Array(await file.arrayBuffer());
+      // .hwp(5.0 바이너리)는 ZIP 이 아니라 OLE 복합 문서다. 엔진으로 HWPX 로 옮긴 뒤 같은 길로 읽는다.
+      if (hwpKind(bytes) === 'hwp') bytes = new Uint8Array(await hwpToHwpx(bytes));
       const converted: HwpxResult = await hwpxToMarkdown(bytes);
       markdown = converted.markdown;
-      name = `${file.name.replace(/\.hwpx$/i, '')}.md`;
+      name = `${file.name.replace(/\.hwpx?$/i, '')}.md`;
 
       stats.textContent = describe(converted);
       preview.textContent = markdown.slice(0, 4000) + (markdown.length > 4000 ? '\n…' : '');

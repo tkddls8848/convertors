@@ -29,13 +29,38 @@ try {
     const pending = page.waitForEvent('download'); await link.click(); await pending;
     return Buffer.from(await link.evaluate(async a => [...new Uint8Array(await (await fetch(a.href)).arrayBuffer())]));
   };
+  let hwpx;
   for (const format of ['docx', 'odt', 'fodt', 'txt', 'md', 'html', 'rtf', 'epub', 'fb2', 'hwpx']) {
     await page.locator('.format-target').selectOption(format); await page.locator('.format-run').click();
     await page.waitForFunction(() => document.querySelector('.conv-document .conv-status').dataset.tone === 'ok');
     const bytes = await download(); assert.ok(bytes.length > 10, format);
     if (format === 'docx') assert.match(strFromU8(unzipSync(bytes)['word/document.xml']), /본문 한글/);
-    if (format === 'hwpx') assert.match(strFromU8(unzipSync(bytes)['Contents/section0.xml']), /본문 한글/);
+    if (format === 'hwpx') { assert.match(strFromU8(unzipSync(bytes)['Contents/section0.xml']), /본문 한글/); hwpx = bytes; }
   }
+
+  // 한글 파일 — 우리가 만든 HWPX 를 .hwp 로 저장하고, 그 .hwp 를 다시 열어 글과 표가 남았는지 본다.
+  const hwp = page.locator('.conv-hwp');
+  const hwpSave = async format => {
+    await hwp.locator(`[data-save="${format}"]`).click();
+    const link = hwp.locator('.hwp-outputs a');
+    await link.waitFor({ timeout: 30000 });
+    assert.equal(await hwp.locator('.conv-status').getAttribute('data-tone'), 'ok', await hwp.locator('.conv-status').innerText());
+    return Buffer.from(await link.evaluate(async a => [...new Uint8Array(await (await fetch(a.href)).arrayBuffer())]));
+  };
+  await choose('hwp');
+  await hwp.locator('#hwp-file').setInputFiles({ name: '한글.hwpx', mimeType: 'application/octet-stream', buffer: hwpx });
+  await hwp.getByText(/한글\.hwpx 을\(를\) 열었습니다/).waitFor({ timeout: 60000 });
+  const binary = await hwpSave('hwp');
+  assert.deepEqual([...binary.subarray(0, 4)], [0xd0, 0xcf, 0x11, 0xe0], '.hwp 가 아닙니다.');
+  await hwp.locator('#hwp-file').setInputFiles({ name: '다시.hwp', mimeType: 'application/octet-stream', buffer: binary });
+  await hwp.getByText(/다시\.hwp 을\(를\) 열었습니다/).waitFor({ timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('.hwp-view img')?.naturalWidth > 0, null, { timeout: 10000 });
+  const again = (await hwpSave('md')).toString('utf8');
+  assert.match(again, /본문 한글/);
+  assert.match(again, /\| 연필 \| 3 \|/);
+  await hwp.locator('#hwp-file').setInputFiles({ name: '가짜.hwp', mimeType: 'application/octet-stream', buffer: Buffer.from('not hwp') });
+  await hwp.getByText('한글 문서(.hwp·.hwpx)가 아닙니다.', { exact: true }).waitFor();
+  await choose('document');
   const pdf = await PDFDocument.create(); pdf.addPage().drawText('Extract this text'); pdf.addPage();
   await page.locator('#conv-document-file').setInputFiles({ name: 'text.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()) });
   await page.locator('.format-target').selectOption('txt'); await page.locator('.format-run').click();
@@ -60,5 +85,5 @@ try {
   assert.equal(await page.locator('.format-outputs a').count(), 0);
   assert.equal(await page.locator('.format-run').isDisabled(), true);
   assert.deepEqual(errors, []); assert.deepEqual(external, []);
-  console.log('PASS: 10 document exports, PDF text/empty-page warning, spreadsheet worker, multiple sheets, real downloads, no external requests.');
+  console.log('PASS: 10 document exports, HWPX→HWP→reopen→Markdown with table, PDF text/empty-page warning, spreadsheet worker, multiple sheets, real downloads, no external requests.');
 } finally { await browser.close(); }

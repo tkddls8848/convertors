@@ -52,19 +52,49 @@ export async function hwpxToMarkdown(input: Uint8Array | ZipEntries): Promise<Hw
   for (const name of names) {
     const xml = decoder.decode(entries.get(name)!);
     parts.push(`<!-- ${name} -->`);
-    for (const block of topBlocks(xml, ['hp:p', 'hp:tbl'])) {
-      if (block.tag === 'hp:p') {
-        const text = textOf(block.xml);
-        if (!text) continue;
-        stats.bullets += (text.match(/◦/g) ?? []).length;
-        parts.push(text);
-      } else {
-        const table = tableOf(block.xml, stats);
-        if (table.length) parts.push(markdownTable(table));
-      }
-    }
+    for (const block of topBlocks(xml, ['hp:p', 'hp:tbl'])) emit(block.xml, parts, stats);
   }
   return { markdown: `${parts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim()}\n`, stats };
+}
+
+/**
+ * 문단 하나(또는 표 하나)를 글과 표로 갈라 **놓인 순서대로** 내보낸다.
+ *
+ * 한글이 저장한 HWPX 는 표를 문단 **안**에 둔다(`hp:p > hp:run > hp:tbl`). 문단을 통째로 글로만
+ * 읽으면 표가 소리 없이 사라진다 — 실제 제안요청서 한 건에서 표 333개가 모두 빠졌었다.
+ * 칸 안에 또 표가 있으면 바깥 칸의 글과 섞지 않고, 바깥 표 바로 뒤에 따로 잇는다.
+ */
+function emit(xml: string, parts: string[], stats: HwpxStats): void {
+  let at = 0;
+  const text = (piece: string): void => {
+    const value = textOf(piece);
+    if (!value) return;
+    stats.bullets += (value.match(/◦/g) ?? []).length;
+    parts.push(value);
+  };
+  for (const table of tablesIn(xml)) {
+    text(xml.slice(at, table.start));
+    const grid = tableOf(table.xml, stats);
+    if (grid.some((row) => row.some(Boolean))) parts.push(markdownTable(grid));
+    const inside = table.xml.indexOf('>') + 1;
+    for (const inner of tablesIn(table.xml.slice(inside))) emit(inner.xml, parts, stats);
+    at = table.start + table.xml.length;
+  }
+  text(xml.slice(at));
+}
+
+/** 가장 바깥의 표들. 표 안의 표는 그 표에 딸려 온다. */
+function tablesIn(xml: string): Array<{ start: number; xml: string }> {
+  const found: Array<{ start: number; xml: string }> = [];
+  const pattern = /<hp:tbl(?:\s[^>]*)?>/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(xml))) {
+    if (match[0].endsWith('/>')) continue;
+    const end = matchingEnd(xml, 'hp:tbl', match.index);
+    found.push({ start: match.index, xml: xml.slice(match.index, end) });
+    pattern.lastIndex = end;
+  }
+  return found;
 }
 
 /** 같은 깊이에 있는 블록만 모은다. 표 안의 문단이 바깥 문단으로 새지 않게 한다. */
@@ -73,6 +103,7 @@ function topBlocks(xml: string, tags: string[]): Block[] {
   const pattern = new RegExp(`<(${tags.map(escapeRe).join('|')})(?:\\s[^>]*)?>`, 'g');
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(xml))) {
+    if (match[0].endsWith('/>')) continue;
     const tag = match[1]!;
     const end = matchingEnd(xml, tag, match.index);
     found.push({ tag, xml: xml.slice(match.index, end) });
@@ -113,7 +144,11 @@ function tableOf(xml: string, stats: HwpxStats): string[][] {
     let column = 0;
     for (const cell of cells) {
       while (target[column] !== undefined) column += 1;
-      const attrs = cell.xml.slice(0, cell.xml.indexOf('>') + 1);
+      // 한글은 병합 크기를 칸의 속성이 아니라 내용 **뒤**의 `<hp:cellSpan>` 에 적는다. 칸 안의 표도 제
+      // cellSpan 을 가지므로 마지막 것이 이 칸의 것이다. 없으면 칸의 속성을 읽는다.
+      const at = cell.xml.lastIndexOf('<hp:cellSpan');
+      const attrs = at > cell.xml.lastIndexOf('</hp:tbl>') ? cell.xml.slice(at, cell.xml.indexOf('>', at) + 1)
+        : cell.xml.slice(0, cell.xml.indexOf('>') + 1);
       const colSpan = Math.max(1, numberAttr(attrs, 'colSpan'));
       const rowSpan = Math.max(1, numberAttr(attrs, 'rowSpan'));
       const value = textOf(cell.xml);
@@ -136,9 +171,24 @@ function numberAttr(startTag: string, name: string): number {
   return match ? Number(match[1]) : 1;
 }
 
-/** 태그를 걷어내고 글자만 남긴다. 표 안에 든 표는 바깥 글로 세지 않는다. */
+/**
+ * 태그를 걷어내고 글자만 남긴다. 표 안에 든 표는 바깥 글로 세지 않는다.
+ *
+ * 한 낱말도 글꼴이 바뀌면 조각(run)이 갈린다. 조각 사이에는 아무것도 넣지 않고 문단·줄바꿈·탭에서만
+ * 띄운다 — 모든 태그를 띄어쓰기로 바꾸면 "요구사항"이 "요구 사항"이 된다. 그림 설명(shapeComment)은
+ * 한글이 붙인 말("그림입니다. 원본 그림의 이름…")이라 본문이 아니다.
+ */
 function textOf(xml: string): string {
-  const text = xml.replace(/<hp:tbl\b[\s\S]*?<\/hp:tbl>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  let outside = '';
+  let at = 0;
+  for (const table of tablesIn(xml)) {
+    outside += `${xml.slice(at, table.start)} `;
+    at = table.start + table.xml.length;
+  }
+  const text = (outside + xml.slice(at))
+    .replace(/<hp:(shapeComment|parameters)\b[^>]*>[\s\S]*?<\/hp:\1>/g, '') // parameters 는 계산식·누름틀의 설정값이다
+    .replace(/<\/hp:p>|<hp:(?:lineBreak|tab|nbSpace|fwSpace)\b[^>]*>/g, ' ')
+    .replace(/<[^>]+>/g, '');
   return decodeXml(text)
     .replace(/[\t\r\n ]+/g, ' ')
     .replace(/ *([◦•]) */g, ' $1 ')

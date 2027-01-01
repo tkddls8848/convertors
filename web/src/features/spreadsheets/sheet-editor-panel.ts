@@ -17,6 +17,8 @@ import { filePicker, need, outputs, size, statusLine, stem, toolSection } from '
 import { blankSheets, fromOther, fromXlsx, prepareForEditor, toXlsx } from './sheet-editor-io';
 
 const LIMIT = 20 * 1024 * 1024;
+/** 편집기에는 ₩ 그림이 없어 모르는 통화는 ¥ 로 그린다. 그 그림의 선만 바꿔 준다(16×16 격자). */
+const WON = 'M2.5 3h1.6l1.3 7.2L7.2 3h1.6l1.8 7.2L11.9 3h1.6l-2.1 10H9.8L8 5.9 6.2 13H4.6zM1.5 6.1h13v1h-13zM1.5 8.5h13v1h-13z';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 
@@ -91,8 +93,15 @@ export function sheetEditorTool(): HTMLElement {
       forceCalculation: true,
       lang: 'en',
       showFormulaBar: true,
+      currency: '₩',
       onChange: (data: Sheet[]) => { latest = data; dirty = true; },
     }));
+    const drawWon = (tries: number): void => {
+      const icon = canvas.querySelector('symbol#currency-format path');
+      if (icon) icon.setAttribute('d', WON);
+      else if (tries) setTimeout(() => drawWon(tries - 1), 50);
+    };
+    drawWon(40);
   };
 
   const open = async (picked: File[]): Promise<void> => {

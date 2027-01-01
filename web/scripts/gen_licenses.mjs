@@ -474,8 +474,9 @@ for (const name of [...패키지.keys()].sort()) {
       // 코드로 고르면 절반은 틀린 문장이 된다.
       name: `${name} 에 함께 실린 것: ${자리}`,
       version: 글자(meta.version),
-      license: 짐작한다(내용),
-      licenseSource: 'content-sniff',
+      // 본문에서 알아보지 못하면 그 꾸러미가 밝힌 라이선스를 적는다.
+      license: 짐작한다(내용) ?? entry.license,
+      licenseSource: 짐작한다(내용) ? 'content-sniff' : entry.licenseSource,
       kind: 'npm-bundled',
       via: name,
       author: '',
@@ -635,7 +636,47 @@ for (const path of Object.values(hwpx)) {
   구성요소.push(entry);
 }
 
+/**
+ * rhwp wasm 안에 정적으로 묶인 Rust 크레이트와 자료. npm 꾸러미에는 rhwp 자신의 LICENSE 만 있어
+ * 상류 저장소의 **같은 판 태그**에서 받은 목록을 싣는다. 판을 올리면 다시 받고, 카피레프트가
+ * 들어왔는지 본다 — 0.9.0 부터는 AGPL 글꼴에서 뽑은 자료가 있다(hwp-engine.ts).
+ */
+{
+  const 판 = '0.8.7';
+  const 쓰는판 = 글자(패키지.get('@rhwp/core')?.meta.version);
+  const path = join(web, 'src', 'assets', 'rhwp-THIRD_PARTY_LICENSES.md');
+  if (쓰는판 !== 판) 죽는다(`@rhwp/core 가 ${쓰는판} 인데 제3자 목록은 ${판} 것이다. 같은 판의 목록을 다시 받아라.`);
+  const 내용 = 읽는다(path);
+  if (/GPL/.test(내용)) 죽는다(`${path} 에 GPL 계열이 있다. 싣기 전에 사람이 확인해야 한다.`);
+  const entry = {
+    id: 'rhwp-core-third-party',
+    name: '@rhwp/core wasm 에 묶인 제3자 구성요소 목록',
+    version: 판,
+    license: 'MIT, Apache-2.0, BSD-3-Clause, ISC 외',
+    licenseSource: 'upstream-license-file',
+    kind: 'npm-bundled',
+    via: '@rhwp/core',
+    author: '',
+    contributors: '',
+    homepage: 'https://github.com/edwardkim/rhwp',
+    repository: 'https://github.com/edwardkim/rhwp',
+    full: true,
+    textSource: `https://github.com/edwardkim/rhwp/blob/v${판}/THIRD_PARTY_LICENSES.md`,
+    file: 'rhwp-core-third-party.LICENSE',
+    copyleft: false,
+    covers: 'node_modules/@rhwp/core/rhwp_bg.wasm',
+  };
+  낸다(entry.file, 내용);
+  구성요소.push(entry);
+}
+
 // --- 낸다 --------------------------------------------------------------------
+
+// 화면의 고지 목록은 이름·라이선스·파일이 모두 있어야 한다. 하나라도 비면 여기서 멈춘다 —
+// 빈 항목 하나 때문에 목록 전체가 화면에서 사라진 채 두 주 넘게 배포된 적이 있다.
+for (const c of 구성요소) {
+  if (!c.name || !c.license || !c.file) 죽는다(`${c.id} 의 이름·라이선스·파일 가운데 빈 것이 있다 (${c.textSource}).`);
+}
 
 구성요소.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 

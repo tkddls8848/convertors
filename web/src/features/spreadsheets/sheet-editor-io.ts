@@ -331,6 +331,7 @@ export function prepareForEditor(sheets: Sheet[]): Sheet[] {
   return sheets.map((sheet, index) => {
     const id = sheet.id ?? `sheet-${index + 1}`;
     const calcChain = (sheet.celldata ?? []).filter(cell => cell.v?.f).map(cell => ({ r: cell.r, c: cell.c, id }));
-    return { ...sheet, id, calcChain };
+    // 처음 고른 칸을 적어 두지 않으면 편집기의 칸 이름 자리에 "A1:NaN" 이 뜬다.
+    return { ...sheet, id, calcChain, luckysheet_select_save: [{ row: [0, 0], column: [0, 0] }] };
   });
 }
